@@ -1705,7 +1705,7 @@ let R=null; // le moteur d'images n'existe pas dans les tests sans écran
 const J={},ESP={},MOD={};
 const mod=k=>MOD[k]||(MOD[k]={S:SCULPT[k](),obj:null});
 /* une espèce de la fabrique se monte à partir de sa sculpture, la première fois qu'on la rencontre */
-const monter=k=>{const E=ESP[k];if(E&&E.monter&&!E.atk)E.monter(mod(E.sculpt).S);return E};
+const monter=k=>{const E=ESP[k];if(E&&E.monter&&!E.atk)E.monter(mod(E.sculpt).S);if(typeof personnaliser==='function')personnaliser(k);return E};
 const charger=k=>{const m=mod(k);if(!m.obj&&R)m.obj=R.charge(m.S);return m};
 const PK=['drop','pitch','twist','side','neck','ext','ny','hp','jaw','throat','tail','tlift','leg','quill','splay','dresse','pat','coupe','sec','rentre','av','rol','aile','x1'];
 const matrices=(S,p,r)=>Rendu.prototype.matrices(S,p,r),NUL=Object.assign(m4.ec(0,0,0),{nul:1}),/* os coupé : sa peau se referme au point p */replie=p=>Object.assign(m4.ec(0,0,0),{12:p[0],13:p[1],14:p[2],nul:1}),IDM=m4.id();
@@ -1837,7 +1837,7 @@ let suiveur=false;
 const cible=m=>G.coop?coopCible(m):plusProche(m),plusProche=m=>G.chasseurs.reduce((b,h)=>h.pv>0&&(!b||Math.hypot(h.x-m.x,h.y-m.y)<Math.hypot(b.x-m.x,b.y-m.y))?h:b,null)||G.chasseurs[0];
 /* certains ne voient pas : ils visent le dernier bruit entendu */
 const percu=(m,dt)=>{const c=cible(m);if(m.aveugle>0){const l=m.leurre||(m.leurre={dx:(Math.random()-.5)*150,dy:(Math.random()-.5)*120});return{...c,x:c.x+l.dx,y:c.y+l.dy}}return m.E.percoit?m.E.percoit(m,c,dt):c};
-function lancer(m,nom){const A=m.E.atk[nom];m.etat='atk';m.atk=nom;m.at=0;m.evi=0;m.touches=new Set();m.crii=0;m.touche=0;m.compte[nom]=(m.compte[nom]||0)+1;A.debut?.(m);
+function lancer(m,nom){const A=m.E.atk[nom];m.etat='atk';m.atk=nom;m.at=0;m.evi=0;m.touches=new Set();m.crii=0;m.touche=0;m.roulA=m.roulG=0;m.compte[nom]=(m.compte[nom]||0)+1;A.debut?.(m);
   const rel=vise(m).rel;m.cote=rel>0?1:-1;cri(A.cri||nom,m);m.dernier=nom;m.feinte=m.E.vet&&nom!=='unique'&&A.coup&&A.coup[0][0]>.7&&!/charge|bond|roule/.test(nom)&&G.rng()<.34?[A.coup[0][0]-.17,.3+G.rng()*.34]:null;if(nom==='unique')fil('<em>'+m.E.vet.coup[0]+'</em>',1);if(A.pres)m.pres=(m.pres||0)+1;lecon?.('lance',nom)}
 /* tirage pondéré : on évite de répéter la même attaque */
 const tirage=(m,O)=>{O=O.filter(o=>o[1]>0).map(([n,p])=>[n,n===m.dernier?p*.3:p]);if(!O.length)return null;let s=O.reduce((a,b)=>a+b[1],0)*G.rng();for(const[n,p]of O){s-=p;if(s<=0)return n}return O[0][0]};
@@ -1853,24 +1853,24 @@ function majMonstre(m,dt){const E=m.E;if(E.inerte){m.t+=dt;for(const k of PK)m.P
     cib.ny=clamp(rel,-.9,.9);cib.hp=-.05;cib.tail=Math.sin(m.t*1.1)*.12;E.repos?.(m,cib);
     if(m.essouffle>0){m.essouffle-=dt;cib.drop=E.k?6:14;cib.aile=-.4;cib.neck=-.55;cib.hp=-.3;cib.jaw=.45+Math.sin(m.t*6)*.15;cib.ny*=.3}
     else if(m.combat){const v0=E.vit;
-      const tr=v0.tourne*(m.rage>0?1.35:1)*dt;if(Math.abs(rel)>.12)m.a+=clamp(rel,-tr,tr);
-      let v=0;if(d>v0.loin*2.1)v=v0.course;else if(d>v0.loin&&Math.abs(rel)<1.3)v=v0.marche;else if(d<v0.pres&&Math.abs(rel)<.8)v=-(v0.recul||46);v*=vite;m.v=lerp(m.v,v,dt*4);avance(m,dt,m.v);
-      m.attente-=dt*vite;if(m.attente<=0){if(m.colere>=m.seuil&&m.rage<=0&&E.atk.rugit){m.rage=44;m.colere=0;lancer(m,'rugit');fil(E.art+' est en colère',1);musique('rage')}else{const n=choixPhase(m,d)||E.choisir(m,d,rel);if(n)lancer(m,n);else m.attente=.15}}
+      const tr=v0.tourne*(m.rage>0?1.35:1)*(E.all_==='M'?1.18:1)*dt;if(Math.abs(rel)>.12)m.a+=clamp(rel,-tr,tr);
+      let v=0;if(d>v0.loin*2.1)v=v0.course;else if(d>v0.loin&&Math.abs(rel)<1.3)v=v0.marche;else if(d<v0.pres&&Math.abs(rel)<.8)v=-(v0.recul||46);v*=vite;if(E.phr){v=allure(m,d,rel,v,dt);manie(m,cib)}m.v=lerp(m.v,v,dt*(E.all_==='S'?9:4));avance(m,dt,m.v);
+      m.attente-=dt*vite;if(m.attente<=0){if(m.colere>=m.seuil&&m.rage<=0&&E.atk.rugit){m.rage=44;m.colere=0;lancer(m,'rugit');fil(E.art+' est en colère',1);musique('rage')}else{const n=choixPhase(m,d)||choixGeste(m,d,rel)||E.choisir(m,d,rel);if(n)lancer(m,n);else m.attente=.15}}
     }else if(G.demo){cib.ny=Math.sin(m.t*.6)*.5;cib.neck=Math.sin(m.t*.37)*.2;cib.hp=-.05}
     else{ // tant qu'il n'a rien vu, il vit sa vie
       m.v=lerp(m.v,m.t%9<5?E.vit.marche*.5:0,dt*2);const g=Math.atan2(-60-m.y+Math.sin(m.t*.3)*110,Math.cos(m.t*.21)*120-m.x);if(m.v>4)m.a+=clamp(angDiff(m.a,g),-.7*dt,.7*dt);avance(m,dt,m.v);cib.neck=m.t%9<5?-.1:-.55;cib.hp=-.2;cib.ny=Math.sin(m.t*.8)*.4;
       if(d<150&&c.pv>0&&!suiveur){m.combat=true;lancer(m,E.atk.rugit?'rugit':'alerte');musique('combat')}}
   }else if(m.etat==='atk'){
-    const A=E.atk[m.atk];if(m.feinte&&m.at>=m.feinte[0]&&m.feinte[1]>0){m.feinte[1]-=dt;for(const k of PK){let v=poseAt(A.keys,m.at,k);if(k==='twist'||k==='ny'||k==='tail'||k==='rol'||k==='side')v*=A.droit&&k!=='side'?1:m.cote;m.PC[k]+=(v+(k==='sec'?.18:0)-m.PC[k])*Math.min(1,dt*20)}m.vx=m.vy=0;(E.rig==='serp'?osSerp:m.cle==='gorgeronce'?osGorge:osBete)(m);return}m.at+=dt*vite*(A.rythme||1);const t=m.at;
+    const A=E.atk[m.atk];if(m.feinte&&m.at>=m.feinte[0]&&m.feinte[1]>0){m.feinte[1]-=dt;for(const k of PK){let v=poseAt(A.keys,m.at,k);if(k==='twist'||k==='ny'||k==='tail'||k==='rol'||k==='side')v*=A.droit&&k!=='side'?1:m.cote;m.PC[k]+=(v+(k==='sec'?.18:0)-m.PC[k])*Math.min(1,dt*20)}m.vx=m.vy=0;(E.rig==='serp'?osSerp:m.cle==='gorgeronce'?osGorge:osBete)(m);return}const rt=E.tp?tempoDe(m,A):1;m.at+=dt*vite*(A.rythme||1)*rt;const t=m.at;
     for(const k of PK){let v=poseAt(A.keys,t,k);if(k==='twist'||k==='ny'||k==='tail'||k==='rol')v*=A.droit?1:m.cote;if(k==='side')v*=m.cote;cib[k]=v+(k==='quill'?cib.quill:0)}
     lis=t<.3?11:34;
-    if(A.suivi)for(let i=0;i<A.suivi.length;i+=3)if(t>=A.suivi[i]&&t<A.suivi[i+1]){const g=A.suivi[i+2]*vite*dt,q=A.dos?angDiff(m.a,m.a+rel+Math.PI):rel;m.a+=clamp(q,-g,g)}
-    A.racine?.(m,t,dt*vite);
+    if(A.suivi)for(let i=0;i<A.suivi.length;i+=3)if(t>=A.suivi[i]&&t<A.suivi[i+1]){const g=A.suivi[i+2]*vite*rt*dt,q=A.dos?angDiff(m.a,m.a+rel+Math.PI):rel;m.a+=clamp(q,-g,g)}
+    A.racine?.(m,t,dt*vite*rt);
     if(m.etat==='atk'){
       if(A.ev)while(m.evi<A.ev.length&&t>=A.ev[m.evi][0]){A.ev[m.evi++][1](m);if(m.etat!=='atk')break}
       if(A.cris)while(m.crii<A.cris.length&&t>=A.cris[m.crii][0])cri(A.cris[m.crii++][1],m);
       if(A.coup&&m.etat==='atk')A.coup.forEach((h,i)=>{if(t>=h[0]&&t<=h[1])for(const j of G.chasseurs){if(m.touches.has(i+j.id))continue;if(contact(m,j,h[2])){m.touches.add(i+j.id);frapperChasseur(j,h[2].deg*(m.rage>0?1.14:1),h[2].rec,m,h[2])}}else if(t>h[1]&&!m.touches.has('f'+i)){m.touches.add('f'+i);if(d<170)lecon?.('passe',m.atk,i)}});
-      if(t>=A.d&&m.etat==='atk'){m.etat='libre';m.z=0;m.forme=null;m.vole=0;m.nuit=0;const q=E.pause||[.65,.85];m.attente=m.rage>0?.28+G.rng()*.45:q[0]+G.rng()*q[1];if(E.vet&&(m.suite=(m.suite||0)+1)<3&&G.rng()<.5)m.attente=.06;else m.suite=0;m.attente*=m.presse;suitePhase(m);A.fin?.(m)}}
+      if(t>=A.d&&m.etat==='atk'){m.etat='libre';m.z=0;m.forme=null;m.vole=0;m.nuit=0;const q=E.pause||[.65,.85];m.attente=m.rage>0?.28+G.rng()*.45:q[0]+G.rng()*q[1];if(E.vet&&(m.suite=(m.suite||0)+1)<3&&G.rng()<.5)m.attente=.06;else m.suite=0;m.attente*=m.presse*(E.phr?ALLURE[E.all_]?.att||1:1);if(A.ph){m.ench=0;m.suite=0;m.attente=Math.max(m.attente+.28,.5)}else suitePhase(m);if(E.all_==='H')m.apres=.5;m.lat=0;A.fin?.(m)}}
   }else if(m.etat==='sonne'||m.etat==='mort'||m.etat==='noue'){
     m.at+=dt;m.z=Math.max(0,m.z-dt*200);const fin=m.etat==='mort';
     if(m.cle==='gorgeronce')Object.assign(cib,{drop:fin?46:43,neck:-.8,hp:-.05,pitch:.02,splay:1,jaw:fin?.5:.35+Math.sin(m.t*8)*.2,ny:fin?.5:Math.sin(m.t*5)*.5,tail:fin?.3:Math.sin(m.t*6)*.5,side:fin?10:Math.sin(m.t*7)*4});else E.aTerre(m,cib,fin);lis=fin?5:13;
@@ -1882,7 +1882,7 @@ function majMonstre(m,dt){const E=m.E;if(E.inerte){m.t+=dt;for(const k of PK)m.P
   m.vx=(m.x-px)/dt;m.vy=(m.y-py)/dt;
   if(m.cle==='gorgeronce'){majPieds(m,dt);let prev=m.a+Math.PI+m.PC.twist*.5;for(let i=0;i<7;i++){const but=prev+m.PC.tail*.3+Math.sin(m.t*1.6-i*.7)*.05;m.queueA[i]+=angDiff(m.queueA[i],but)*Math.min(1,dt*(19-i*1.4));prev=m.queueA[i]}osGorge(m)}
   else{ // la foulée suit la distance parcourue : les pattes ne glissent pas
-    const av=(m.vx*Math.cos(m.a)+m.vy*Math.sin(m.a)),tour=Math.abs(angDiff(pa,m.a))/dt,sp=Math.max(Math.abs(av),Math.min(30,tour*16)),bouge=m.z<4&&!m.forme&&m.etat!=='mort'&&m.etat!=='sonne'&&m.etat!=='recul';m.all=lerp(m.all,bouge?clamp(sp/34,0,1)*(1+Math.max(0,sp-90)/260):0,Math.min(1,dt*9));
+    const av=(m.vx*Math.cos(m.a)+m.vy*Math.sin(m.a)),tour=Math.abs(angDiff(pa,m.a))/dt,sp=Math.max(Math.abs(av),m.etat==='libre'?Math.abs(m.lat||0)*.85:0,Math.min(30,tour*16)),bouge=m.z<4&&!m.forme&&m.etat!=='mort'&&m.etat!=='sonne'&&m.etat!=='recul';m.all=lerp(m.all,bouge?clamp(sp/34,0,1)*(1+Math.max(0,sp-90)/260):0,Math.min(1,dt*9));
     const F0=Math.max(4,(E.foulee||12)*m.all*E.k*m.taille),f=Math.min(4.6,sp/(2*F0/.6)),p0=m.ph;m.ph+=(av<-2?-1:1)*f*dt;if(E.lourd&&m.all>.4&&Math.floor(p0*2)!==Math.floor(m.ph*2))pas(m.x,m.y,sp>120?E.lourd:E.lourd*.4);
     (E.rig==='serp'?osSerp:osBete)(m)}}
 function contact(m,h,c){for(let i=0;i<m.n;i++){const q=m.C[i];if(!c.p.includes(q.p))continue;const[D,t]=dist2(h.x,h.y,q.ax,q.ay,q.bx,q.by),r=lerp(q.ar,q.br,t),z=lerp(q.az,q.bz,t)-r;if(z<(c.h||30)&&D<r+c.r+4)return true}return false}
@@ -2529,7 +2529,7 @@ Object.assign(REP,{
   /* un cri fait venir l'orage en cercle */
   orage:(E,o)=>({d:4,cri:'tonnerre',keys:[[0,{}],[.6,{dresse:.4,neck:.5,quill:.6}],[1.2,{dresse:.8,neck:.7,quill:1,jaw:.8,sec:.3}],[2.6,{dresse:.8,neck:.7,quill:1,jaw:.8,sec:.4}],[2.8,{drop:8,neck:-.3}],[4,{}]],ev:[[1.1,m=>surgir(o.k,m.x,m.y-4,{delai:.2,R:-99,deg:0,vie:.3})],[1.4,m=>autour(m.x,m.y,8,52,(x,y)=>surgir(o.k,x,y,{delai:.6,R:19,deg:deg(E,.8),vie:.35}))],[1.9,m=>autour(m.x,m.y,12,98,(x,y)=>surgir(o.k,x,y,{delai:.6,R:19,deg:deg(E,.8),vie:.35}),.2)],[2.4,m=>autour(m.x,m.y,16,146,(x,y)=>surgir(o.k,x,y,{delai:.6,R:19,deg:deg(E,.8),vie:.35}))]],q:{d1:170,w:3}})});
 REP.guet.nomme=1;
-{const f0=espece;espece=function(k,o){const E=f0(k,o),p0=E.pose;E.pose=(m,P,t)=>{const p=p0(m,P,t);if(m.roulA&&m.etat==='atk'&&/^roule/.test(m.atk)&&p.bassin){p.bassin.r=[p.bassin.r[0],p.bassin.r[1]-m.roulA,p.bassin.r[2]];p.bassin.t=[p.bassin.t[0],p.bassin.t[1],p.bassin.t[2]*.4];if(o.rig==='quad'||o.rig==='wyv')for(const[b,v]of[['queue',-.95],['queue2',-1],['queue3',-1],['cou',-.8],['cou1',-.6],['cou2',-.6],['tete',-.9]])p[b]={r:[0,v,0]}}return p};if(o.brume)E.brume=o.brume;
+{const f0=espece;espece=function(k,o){const E=f0(k,o),p0=E.pose;E.pose=(m,P,t)=>{const p=p0(m,P,t);if(m.roulA&&m.etat==='atk'&&(m.roulG||/^roule/.test(m.atk))&&p.bassin){p.bassin.r=[p.bassin.r[0],p.bassin.r[1]-m.roulA,p.bassin.r[2]];p.bassin.t=[p.bassin.t[0],p.bassin.t[1],p.bassin.t[2]*.4];if(o.rig==='quad'||o.rig==='wyv')for(const[b,v]of[['queue',-.95],['queue2',-1],['queue3',-1],['cou',-.8],['cou1',-.6],['cou2',-.6],['tete',-.9]])p[b]={r:[0,v,0]}}return p};if(o.brume)E.brume=o.brume;
   /* fiche de tenue condensée */
   if(o.t){const[c,tete,ep,la,n,ta,se,titre,note]=o.t,[a,b,cc]=c.split(' '),L=la.split(' ');FICHES[k]=[{a,b,c:cc,tete:tete.split(' '),ep,lame:[L[0],L[1],L[2],L[3],L.slice(4).join(' ')],n:n.split('/'),t:ta,serie:[se.replace(/ \S+$/,''),se.match(/\S+$/)[0]]},titre,note,E.obj]}return E}}
 </script>
@@ -3289,8 +3289,8 @@ function versionDe(cle,o={}){const s=(o.vet?'~v':'')+(o.rare?'~r':'');if(!s)retu
   SCULPT[k]=batir(de,{pal,el:src.el,aj:src.aj,vet:v&&v.corps});if(B.formes){E.skF={};for(const f in B.formes){const q=f+'~'+k;E.skF[f]=q;SCULPT[q]=batir(f,{pal,el:src.el})}}if(o.rare){E.rare=1;E.ton=(B.ton||1)*1.16}
   if(cle==='gorgeronce'||src.de==='gorgeronce'){E.queueSol='queueSol'+k;SCULPT[E.queueSol]=batir('queueSol',{pal})}
   if(v){const a=v.nom.startsWith('Le ')?{art:v.nom,du:'du '+v.nom.slice(3),au:'au '+v.nom.slice(3)}:{art:v.nom,du:'de '+v.nom,au:'à '+v.nom};Object.assign(E,{nom:v.nom,f:v.f?1:0,vet:v,...a,ton:(o.rare?.92:.8),pause:(B.pause||[.65,.85]).map(x=>x*.45),pv:B.pv*[1,1.9,1.6,1.4,1.3,1.3,1.25,1.15,1.15][B.rang],fd:(B.fd||1)*[1,1.3,1.2,1.12,1.08,1.06,1.02,.93,.93][B.rang]});if(E.av===undefined){const m=B.anc?.m[1];E.av=(m?m[0]:104)*(B.k||1);E.ar=80}
-    const fs=E.fort;if(!B.o)E.fort=1;E.atk={...B.atk,unique:enchainer(E,v.coup[1].map(([n,q,a,b])=>[n,q,a,b]))};E.fort=fs;if(!E.atk.rugit)E.atk.rugit=REP.rugit(E);E.atk.unique.nomme=1;
-    E.choisir=(m,d,rel)=>{if((m.uniqueT||0)<G.t&&Math.abs(rel)<1.1&&d<230&&G.rng()<.34){m.uniqueT=G.t+17;return'unique'}return B.choisir(m,d,rel)};const ob=v.coup[1].flatMap(([n,q])=>[q&&q.k,q&&q.t,...(BESOIN[n]||[])]).filter(x=>x&&(SCULPT[x]||DEC[x]||ZSPR[x]));E.neufs=[...(B.neufs||[]),...ob];if(v.cache){const c=B.caches;E.caches=m=>[...c(m),...v.cache]}}
+    const fs=E.fort;if(!B.o)E.fort=1;E.atk={...B.atk,unique:enchainer(E,v.coup[1].map(([n,q,a,b])=>[n,q,a,b]))};E.fort=fs;if(!E.atk.rugit)E.atk.rugit=REP.rugit(E);E.atk.unique.nomme=1;if(GESTES_V[cle]&&B.phr){const f0=E.fort;if(!B.o)E.fort=1;E.atk.geste0=phrase(E,GESTES_V[cle]);E.fort=f0;E.phr=[...B.phr,'geste0','geste0'];E.tp={...B.tp,geste0:rythmer(cle,E.atk.geste0,'geste0',GESTES[cle].st)}}
+    E.choisir=(m,d,rel)=>{if((m.uniqueT||0)<G.t&&Math.abs(rel)<1.1&&d<230&&G.rng()<.34){m.uniqueT=G.t+17;return'unique'}return B.choisir(m,d,rel)};const ob=v.coup[1].flatMap(([n,q])=>[q&&q.k,q&&q.t,...(BESOIN[n]||[])]).filter(x=>x&&(SCULPT[x]||DEC[x]||ZSPR[x]));E.neufs=[...(B.neufs||[]),...ob,...(E.phr&&GESTES_V[cle]?matieres(E,GESTES_V[cle]):[])];if(v.cache){const c=B.caches;E.caches=m=>[...c(m),...v.cache]}}
   if(E.queueSol)E.neufs=[...(E.neufs||[]),E.queueSol];return ESP[k]=E,k}
 const skF=(E,f)=>E.skF?.[f]||f,objetsDe=E=>{const X=E.echange;return[...new Set([...(E.obj||[]).map(k=>X?X(k):k).filter(k=>k!=='queueSol'||!E.queueSol),...(E.neufs||[])])]};
 </script>
@@ -3925,6 +3925,394 @@ function majPhase(dt){const m=G.monstre,E=m.E;if(G.lieu==='village'||!aFurie(E)|
 /* en deuxième souffle : le grand geste revient, et les attaques s'enchaînent par deux, trois pour les plus forts */
 const choixPhase=(m,d)=>m.ph2&&m.E.atk.furie&&(m.furieT||0)<=G.t&&d<300?(m.furieT=G.t+15+G.rng()*5,'furie'):null;
 function suitePhase(m){if(!m.ph2||m.atk==='furie'||m.atk==='rugit'||m.atk==='alerte'){m.ench=0;return}if((m.ench||0)<(m.E.rang>=6?2:1)&&G.rng()<.6){m.ench=(m.ench||0)+1;m.attente=.05}else m.ench=0}
+</script>
+<script>
+/* ===== Gestuelle : chaque monstre a ses propres enchaînements, son rythme et sa façon de bouger =====
+   Un enchaînement s'écrit en mots : « griffe revers .2 tete+rang#feu ».
+   mot = un geste du corps ; @1.2 = plus vite ; +effet = ce qu'il déclenche à l'impact ; 3 = combien ; #feu = sa matière ; .3 = une hésitation. */
+const zoneDe=c=>ZONE[c+'Z']?c+'Z':ZONE[c+'N']?c+'N':null,matiereDe=(E,c,f)=>c?(ELEM[c]?c+f:c):E.elg+f,capVers=(m,q=.7)=>m.a+clamp(vise(m).rel,-q,q);
+/* les membres portent des numéros différents d'une bête à l'autre : on les retrouve par leur nom */
+const MEMBRE={tete:/t[eê]te|cr[aâ]ne|bec|œil|oeil|gueule|visage|masque|cloche|chapeau/i,queue:/queue|dard|traîne/i,aile:/aile|voile|nageoire/i,patte:/patte|griffe|bras|poing|sabot|pince|jambe|branche|racine|serre|ergot|main/i};
+const PART_N={tete:[1],patte:[3,4,1],queue:[5,2,4],aile:[6,3]},partsDe=(E,...L)=>{const r=[];if(E.rig&&E.rig!=='main'&&E.o){for(const n of L){if(n==='corps'){for(const p of[1,2,3])if(E.parties[p])r.push(p);continue}const q=PART_N[n].find(p=>E.parties[p]);if(q)r.push(q)}return r.length?[...new Set(r)]:Object.keys(E.parties).map(Number)}for(const p in E.parties)for(const n of L)if(n==='corps'?!MEMBRE.queue.test(E.parties[p].nom)&&!MEMBRE.aile.test(E.parties[p].nom):MEMBRE[n].test(E.parties[p].nom))r.push(+p);return r.length?[...new Set(r)]:Object.keys(E.parties).map(Number)};
+/* --- Ce qu'un geste déclenche --- */
+const EFFET={
+  arc:(E,o)=>m=>{eventail(matiereDe(E,o.c,'E'),...devant(m,E.av*.6),15,capVers(m),(o.n||5)+(m.rage>0?1:0),.2,245,{deg:deg(E,.50),vie:1.1});son('jet')},
+  flot:(E,o)=>m=>{const z=zoneDe(o.c||E.elg);for(let i=0;i<9;i++){const g=J.yH+(i-4)*.13;G.tirs.push({k:matiereDe(E,o.c,'T'),x:J.mx,y:J.my,z:Math.min(J.mz,18),vx:Math.cos(g)*(230+(i%3)*34),vy:Math.sin(g)*(230+(i%3)*34),vz:0,plat:1,vie:.46,deg:deg(E,.50),t:0,sol:i%4===0?z:0,solVie:4,mu:1})}son('flamme',.7)},
+  salve:(E,o)=>m=>{const g=capVers(m,1),n=(o.n||3)+(m.rage>0?1:0),[x,y]=devant(m,E.av*.6);for(let i=0;i<n;i++)G.tirs.push({k:matiereDe(E,o.c,'E'),x,y,z:15,vx:Math.cos(g+(i%2?.07:-.03)*i)*(330-i*42),vy:Math.sin(g+(i%2?.07:-.03)*i)*(330-i*42),vz:0,plat:1,vie:1.2,deg:deg(E,.50),t:0});son('jet')},
+  gerbe:(E,o)=>m=>{const n=(o.n||10)+(m.rage>0?2:0);eventail(matiereDe(E,o.c,'E'),m.x,m.y,16,m.a+.3,n,TAU/n,205,{deg:deg(E,.47),vie:1.05});son('jet')},
+  lob:(E,o)=>m=>{const[x,y]=surMoi(m,.2),n=(o.n||3)+(m.rage>0?1:0),z=zoneDe(o.c||E.elg);for(let i=0;i<n;i++){const a=i*2.1+m.t,q=i?50:0;lobe(matiereDe(E,o.c,'T'),m.x+Math.cos(m.a)*E.av*.5,m.y+Math.sin(m.a)*E.av*.5,34,x+Math.cos(a)*q,y+Math.sin(a)*q*.9,.68+i*.08,{deg:deg(E,.54),sol:i%2?0:z,solVie:6})}son('jet')},
+  pas:(E,o)=>m=>{for(const h of G.chasseurs)if(h.pv>0&&Math.hypot(h.x-m.x,h.y-m.y)<300)surgir(matiereDe(E,o.c,'P'),h.x+(h.vx||0)*.25,h.y+(h.vy||0)*.25,{delai:.66,R:23,deg:deg(E,.70),vie:.5})},
+  rang:(E,o)=>m=>{const n=o.n||1,g0=capVers(m)+(n%2?0:.25*m.cote);son('sol',.7);for(let k=0;k<n;k++){const g=g0+(k-(n-1)/2)*.5;for(let i=0;i<7;i++){const q=E.av*.7+18+i*28;surgir(matiereDe(E,o.c,'P'),m.x+Math.cos(g)*q,m.y+Math.sin(g)*q,{delai:.3+i*.075,R:18,deg:deg(E,.70),vie:.5})}}},
+  chemin:(E,o)=>m=>{const g=capVers(m);for(let i=0;i<7;i++){const q=E.av*.6+20+i*30,s=(i%2?17:-17)*m.cote;surgir(matiereDe(E,o.c,'P'),m.x+Math.cos(g)*q-Math.sin(g)*s,m.y+Math.sin(g)*q+Math.cos(g)*s,{delai:.24+i*.13,R:20,deg:deg(E,.68),vie:.35})}},
+  mur:(E,o)=>m=>{const v=vise(m),g=m.a+v.rel,D=v.d+48;son('sol',.8);for(let i=-4;i<=4;i++)surgir(matiereDe(E,o.c,'P'),m.x+Math.cos(g)*D-Math.sin(g)*i*25,m.y+Math.sin(g)*D+Math.cos(g)*i*25,{delai:.42+Math.abs(i)*.04,R:14,deg:deg(E,.54),vie:1.9})},
+  rond:(E,o)=>m=>{for(let k=0;k<(o.n||1);k++){const r=(Math.max(66,E.av*.8)+k*46)*Math.sqrt(m.taille);autour(m.x,m.y,12+k*6,r,(x,y)=>surgir(matiereDe(E,o.c,'P'),x,y,{delai:.42+k*.34,R:16,deg:deg(E,.67),vie:.38}),k*.2)}},
+  demi:(E,o)=>m=>{const g=capVers(m),r0=Math.max(50,E.av*.7);for(let i=0;i<9;i++)for(let j=0;j<3;j++){const a=g+m.cote*lerp(1.15,-1.15,i/8),r=r0+j*36;surgir(matiereDe(E,o.c,'P'),m.x+Math.cos(a)*r,m.y+Math.sin(a)*r,{delai:.3+i*.085,R:14,deg:deg(E,.65),vie:.28,son:j?'rien':0})}},
+  croix:(E,o)=>m=>{const[x,y]=surMoi(m,.15),g=m.a+.785;for(const s of[0,1.571])for(let i=-3;i<=3;i++)if(i||!s)surgir(matiereDe(E,o.c,'P'),x+Math.cos(g+s)*i*27,y+Math.sin(g+s)*i*26,{delai:.66+Math.abs(i)*.05,R:16,deg:deg(E,.70),vie:.4})},
+  etau:(E,o)=>m=>{const[x,y]=surMoi(m),g=m.a+m.cote*1.6;for(let i=1;i<10;i++){const a=g+.3+i*.57;surgir(matiereDe(E,o.c,'P'),x+Math.cos(a)*60,y+Math.sin(a)*56,{delai:.45+i*.02,R:13,deg:deg(E,.45),vie:1.2})}surgir(matiereDe(E,o.c,'P'),x,y,{delai:1.5,R:32,deg:deg(E,.90),vie:.4,fort:6})},
+  nappe:(E,o)=>m=>{const c=o.c||E.elg,z=zoneDe(c),n=o.n||3,g=capVers(m);for(let i=0;i<n;i++){const a=g+(i-(n-1)/2)*.62,q=Math.max(44,E.av*.75)+(i%2)*30,x=m.x+Math.cos(a)*q,y=m.y+Math.sin(a)*q;if(z)surgir(matiereDe(E,o.c,'E'),x,y,{delai:.34+i*.07,R:20,deg:deg(E,.45),vie:.16,apres:p=>poserZone(z,p.x,p.y,5.5)});else surgir(matiereDe(E,o.c,'P'),x,y,{delai:.5+i*.12,R:21,deg:deg(E,.63),vie:1})}},
+  reste:(E,o)=>m=>{const n=o.n||3,k=matiereDe(E,o.c,'P');for(let i=0;i<n;i++){const a=i/n*TAU+m.a,q=Math.max(36,E.av*.72)*m.taille;surgir(k,m.x+Math.cos(a)*q,m.y+Math.sin(a)*q,{delai:1.45+i*.1,R:25,deg:deg(E,.72),vie:.4})}son('pouf',.6)},
+  orbe:(E,o)=>m=>{const n=o.n||1,k=matiereDe(E,o.c,'T');for(let i=0;i<n;i++){const a=m.a+(i-(n-1)/2)*1.5;G.tirs.push({k,x:m.x+Math.cos(a)*30,y:m.y+Math.sin(a)*30,z:16,z0:16,vx:Math.cos(a)*94,vy:Math.sin(a)*94,vz:0,plat:1,vie:3.4,suit:1.6,deg:deg(E,.45),t:0})}son('eclat',.5)},
+  pluie:(E,o)=>m=>{const n=(o.n||5)+(m.rage>0?2:0),[x,y]=surMoi(m,.3);for(let i=0;i<n;i++){const a=i*2.4+m.t,q=i?34+i*11:0;G.tirs.push({k:matiereDe(E,o.c,'B'),x:x+Math.cos(a)*q,y:y+Math.sin(a)*q*.94,z:210+i*64,vx:0,vy:0,vz:-90,chute:1,deg:deg(E,.65),t:0,chez:()=>{G.secousse=Math.max(G.secousse,3)}})}son('jet',.5)},
+  boucle:(E,o)=>m=>{const n=o.n||1,g0=capVers(m,1),v=320;for(let i=0;i<n;i++){const g=g0+(i-(n-1)/2)*.5;G.tirs.push({k:matiereDe(E,o.c,'L'),x:m.x+Math.cos(g)*30,y:m.y+Math.sin(g)*30,z:15,vx:Math.cos(g)*v,vy:Math.sin(g)*v,vz:0,plat:1,vie:2,deg:deg(E,.70),t:0,ax:-Math.cos(g)*v,ay:-Math.sin(g)*v,perce:1,tour:18})}son('jet')},
+  anneau:(E,o)=>m=>{son('vague');G.secousse=Math.max(G.secousse,4);vague(m.x,m.y,{v:m.rage>0?240:205,R:(o.n||2)*100,deg:deg(E,.54),r0:18,r:18,c:gc(ELEM[o.c]?o.c:E.elg)})}};
+/* quelle matière chaque effet fait apparaître : il faut la préparer avant la chasse */
+const MATIERE={arc:'E',flot:'T',salve:'E',gerbe:'E',lob:'T',pas:'P',rang:'P',chemin:'P',mur:'P',rond:'P',demi:'P',croix:'P',etau:'P',nappe:'EPZN',reste:'P',orbe:'T',pluie:'B',boucle:'L',anneau:'',glisse:'PZN'};
+const LOIN=/^(arc|salve|lob|pas|rang|chemin|mur|croix|etau|orbe|pluie|boucle)$/;
+/* un petit saut pendant un déplacement */
+const saute=(m,t,a,b,h)=>{m.z=t>a&&t<b?Math.sin((t-a)/(b-a)*Math.PI)*h:0};
+const choc=(E,x,R,f)=>m=>onde(...devant(m,x),R*m.taille,deg(E,f));
+/* il ajuste sa distance : il recule d'un pas s'il est trop près pour frapper, et ne traverse jamais sa cible */
+const brasDe=E=>{if(E.bras_)return E.bras_;const p=partsDe(E,'patte'),L=(E.hits||[]).filter(h=>p.includes(h[0])).map(h=>Math.max(h[2]+h[5],h[6]+h[9])*(E.k||1));return E.bras_=Math.min(E.av*.9,(L.length?Math.max(...L):E.av*.6)+(!E.rig||E.rig==='quad'||E.rig==='main'?34*(E.k||1):12))};
+const elan=(m,E,t,a,b,v,dt,bras)=>{if(t>=b)return;const d=vise(m).d,n=Math.max(28,(bras?brasDe(E):E.av)*.62);if(t<a){if(t>.06&&d<n)avance(m,dt,-120)}else avance(m,dt,v*clamp((d-n*.85)/34,0,1))};
+/* plus la tête est haute, plus il doit plonger pour mordre */
+const pente=E=>E.pente_??(E.pente_=clamp(((E.anc?.b?.[1]?.[2]||36)*(E.k||1)-32)/46,0,1.25));
+const devantCible=(m,E,x)=>clamp(vise(m).d,E.av*.45,x);
+/* --- Les gestes du corps. d : durée avant le suivant, i : l'instant de l'impact, x : le chemin parcouru, po : la portée, fin : le temps où il reste découvert --- */
+const GESTE={
+  recul:E=>({d:.46,i:.2,x:-90,cri:'pas1',suivi:[0,.46,2],keys:[[.1,{drop:7,neck:-.1}],[.2,{drop:-3,pitch:.12,neck:.2,aile:.7}],[.36,{drop:-2,pitch:.05,aile:.4}],[.46,{drop:7}]],racine:(m,t,dt)=>{vaA(m,t,.12,.38,-345,dt);saute(m,t,.12,.38,9)}}),
+  cote:E=>({d:.46,i:.24,x:0,cri:'pas1',suivi:[0,.46,4],keys:[[.1,{drop:6,side:-3}],[.22,{drop:-2,side:5,rol:.12}],[.36,{drop:-1,side:3}],[.46,{drop:6}]],racine:(m,t,dt,s)=>{if(t>.12&&t<.38){const g=m.a+(s.n%2?-1:1)*(s.c0||1)*1.5;m.x+=Math.cos(g)*300*dt;m.y+=Math.sin(g)*300*dt}saute(m,t,.12,.38,7)},debut:(m,s)=>{s.c0=m.compte[m.atk]%2?1:-1}}),
+  contour:E=>({d:1,x:70,po:70,cri:'pas1',keys:[[.2,{drop:4,neck:-.25,hp:.1}],[.85,{drop:5,neck:-.3,hp:.1}],[1,{drop:3}]],racine:(m,t,dt)=>{const v=vise(m),R=Math.max(64,E.av+20),g=m.a+v.rel;m.a+=clamp(v.rel,-5*dt,5*dt);if(t>.08){const l=(m.compte[m.atk]%2?1:-1)*185*dt,r=clamp((v.d-R)*3,-120,190)*dt;m.x+=Math.cos(g)*r-Math.sin(g)*l;m.y+=Math.sin(g)*r+Math.cos(g)*l;m.all=1}}}),
+  bond:E=>({d:.88,i:.8,x:150,po:36,cri:'saut',lance:1,fin:.7,suivi:[0,.34,2.6],keys:[[.24,{drop:9,neck:-.15}],[.38,{drop:12,neck:-.2}],[.48,{drop:-6,pitch:.2,neck:.2,aile:.8,jaw:.4}],[.72,{drop:-3,pitch:-.12,aile:.5}],[.82,{drop:12,aile:-.2}],[.88,{drop:11}]],racine:(m,t,dt,s)=>{if(t>.38&&!s.v){s.v=1;const v=vise(m),D=clamp(v.d-14,22,175),g=m.a+clamp(v.rel,-.8,.8);s.p=[m.x,m.y,m.x+Math.cos(g)*D,m.y+Math.sin(g)*D];m.a=g;son('jet')}if(t>.38&&t<.8&&s.p){const u=(t-.38)/.42;m.vole=1;m.x=lerp(s.p[0],s.p[2],u);m.y=lerp(s.p[1],s.p[3],u);m.z=Math.sin(u*Math.PI)*42}else{m.vole=0;m.z=0}},ev:[[.8,m=>{m.z=0;choc(E,8,42,.85)(m)}]]}),
+  survole:E=>({d:.94,x:80,po:60,cri:'saut',suivi:[0,.34,2.6],keys:[[.24,{drop:9,neck:-.15,aile:.6}],[.38,{drop:12,neck:-.2,aile:1}],[.5,{drop:-7,pitch:.22,neck:.2,aile:-.2,x1:1}],[.76,{drop:-4,pitch:-.1,aile:.8,x1:1}],[.86,{drop:11}],[.94,{drop:9}]],racine:(m,t,dt,s)=>{if(t>.38&&!s.v){s.v=1;const v=vise(m),D=clamp(v.d+Math.max(56,E.av*.8),90,250),g=m.a+clamp(v.rel,-.9,.9);s.p=[m.x,m.y,m.x+Math.cos(g)*D,m.y+Math.sin(g)*D,g];son('jet')}if(t>.38&&t<.84&&s.p){const u=(t-.38)/.46;m.vole=1;m.x=lerp(s.p[0],s.p[2],u);m.y=lerp(s.p[1],s.p[3],u);m.z=Math.sin(u*Math.PI)*64;m.a=s.p[4]+m.cote*Math.PI*smooth(u)}else{m.vole=0;m.z=0;if(t>.84)m.a+=clamp(vise(m).rel,-5*dt,5*dt)}},ev:[[.84,m=>{m.z=0;poussiere(m.x,m.y,16,80);son('sol',.7)}]]}),
+  ruee:E=>({d:.76,i:.44,x:125,po:E.av+16,cri:'estoc',lance:1,fin:.75,suivi:[0,.36,2.8],keys:[[.2,{neck:-.35,hp:-.25,av:-7,drop:5}],[.38,{neck:-.5,hp:-.4,av:-12,drop:7,sec:.2}],[.46,{neck:-.45,hp:-.3,av:8,drop:3}],[.68,{neck:-.4,hp:-.25,av:8,drop:3}],[.76,{neck:.1,av:3}]],racine:(m,t,dt)=>{if(t>.4&&t<.68){avance(m,dt,450);if(Math.random()<dt*36)poussiere(m.x,m.y,2,40);pieges(m,'charge')}},coup:[[.42,.7,{p:['corps'],r:5,h:54,f:.88,rec:230}]]}),
+  glisse:(E,o)=>({d:1.1,i:.46,x:185,po:E.av+10,cri:'charge',lance:1,fin:.8,suivi:[0,.38,2.6,.46,.9,.6],keys:[[.2,{neck:-.3,av:-7,drop:7}],[.4,{neck:-.45,hp:-.3,av:-12,drop:10,sec:.25}],[.5,{neck:-.4,av:9,drop:8}],[1,{neck:-.35,av:9,drop:8}],[1.1,{neck:.1,drop:4}]],racine:(m,t,dt,s)=>{if(t>.44&&t<1){avance(m,dt,345);s.q=(s.q||0)+dt;if(s.q>.1){s.q=0;const z=zoneDe(o.c||E.elg),x=m.x-Math.cos(m.a)*26,y=m.y-Math.sin(m.a)*26;if(z)poserZone(z,x,y,4.5);else surgir(matiereDe(E,o.c,'P'),x,y,{delai:.42,R:16,deg:deg(E,.62),vie:.5})}}},coup:[[.46,1.02,{p:['corps'],r:5,h:54,f:.88,rec:250}]]}),
+  passe:E=>({d:.84,i:.44,x:110,po:E.av+20,cri:'estoc',lance:1,fin:.7,keys:[[.22,{drop:5,neck:-.2,av:-7,aile:.7,pat:.6}],[.4,{drop:7,neck:-.3,av:-11,aile:1,pat:1}],[.48,{drop:2,av:7,aile:-.1,pat:1,coupe:1,rol:.14,x1:1}],[.74,{drop:2,av:6,aile:.2,pat:1,coupe:1,rol:.1,x1:1}],[.84,{}]],racine:(m,t,dt,s)=>{const v=vise(m);if(t<.36)m.a+=clamp(v.rel,-3*dt,3*dt);else if(!s.v){s.v=1;m.a+=clamp(v.rel,-.5,.5)+m.cote*-.2}if(t>.42&&t<.74)avance(m,dt,430);if(t>.74)m.a+=clamp(v.rel,-7*dt,7*dt)},coup:[[.44,.76,{p:['tete','patte','aile'],r:10,h:56,f:.82,rec:200}]]}),
+  boule:E=>({d:1.08,i:.5,x:190,po:E.av*.5+20,cri:'roue',lance:1,fin:.9,suivi:[0,.42,2.8,.5,.9,.8],keys:[[.2,{drop:7,neck:-.5,hp:-.4,tail:.4}],[.42,{drop:10,neck:-.7,hp:-.5,tail:.5,sec:.3}],[1,{drop:8,neck:-.6,hp:-.4,tail:.4}],[1.08,{drop:5}]],debut:m=>{m.roulA=.001;m.roulG=1},racine:(m,t,dt)=>{if(t>.44&&t<1.02){m.roulA+=dt*13;m.z=6;avance(m,dt,350);if(Math.random()<dt*30)poussiere(m.x,m.y,2,40)}else{m.z=0;if(t>=1.02)m.roulA=0}},fini:m=>{m.roulA=0;m.roulG=0;m.z=0},coup:[[.48,1.02,{p:[1,2,3,4,5,6],r:4,h:60,f:.9,rec:240}]]}),
+  plonge:(E,o)=>({d:1.34,i:1.14,x:120,po:60,cri:'terrier',lance:1,fin:.8,keys:[[.2,{drop:10,neck:-.5,sec:.4}],[.34,{drop:22,neck:-.8,sec:.6}],[1.08,{drop:22}],[1.18,{drop:-8,neck:.5,jaw:1,pitch:.25,dresse:.4}],[1.34,{drop:0,neck:.2,jaw:.4}]],racine:(m,t,dt)=>{if(t>.3&&t<1.1){m.cache=1;m.vole=1;const c=cible(m);if(t<.86){const D=Math.hypot(c.x-m.x,c.y-m.y),v=Math.min(300,D*6);if(D>3){m.a=Math.atan2(c.y-m.y,c.x-m.x);m.x+=Math.cos(m.a)*v*dt;m.y+=Math.sin(m.a)*v*dt}}m.fil=null;if(Math.random()<dt*(t<.86?60:110))gerbe(m.x+(Math.random()-.5)*24,m.y+(Math.random()-.5)*18,2,1,COUL[(o.c||E.elg)+'T']||['#c49a6c','#8c6a4c','#e0c090'],t<.86?55:100,{s:3});G.secousse=Math.max(G.secousse,t<.86?1:2.4)}else m.vole=0},ev:[[1.12,m=>{m.vole=0;onde(m.x,m.y,44*m.taille,deg(E,.95));gerbe(m.x,m.y,8,24,COUL[(o.c||E.elg)+'T']||['#c49a6c','#8c6a4c'],170,{s:3})}]]}),
+  cligne:E=>({d:.74,x:120,po:60,cri:'cligne',keys:[[.16,{drop:5,sec:.6}],[.22,{drop:7}],[.56,{drop:4,neck:.3}],[.74,{drop:3,neck:.2}]],racine:(m,t,dt,s)=>{if(t>.2&&t<.56){m.cache=1;const C=COUL[E.elg+'T']||['#fff'];if(!s.v){s.v=1;gerbe(m.x,m.y,30,22,C,130);const c=cible(m),a=c.a+Math.PI+(G.rng()-.5)*1.8,q=Math.max(66,E.av+14);let x=c.x+Math.cos(a)*q,y=c.y+Math.sin(a)*q;const e=Math.hypot(x/(RX*.88),y/(RY*.86));if(e>1){x/=e;y/=e}m.x=x;m.y=y;m.a=Math.atan2(c.y-y,c.x-x);m.fil=null}if(Math.random()<dt*50)part(m.x+(Math.random()-.5)*40,m.y+(Math.random()-.5)*30,10+Math.random()*30,{vz:20,l:.4,c:C[Math.random()*C.length|0],s:2,g:0})}else if(t>=.56)m.a+=clamp(vise(m).rel,-4*dt,4*dt)}}),
+  stop:E=>({d:.5,x:0,cri:'pas1',suivi:[0,.5,1.6],keys:[[.14,{drop:4,neck:.1}],[.5,{drop:5,neck:.15,sec:.12,quill:.5}]]}),
+  feinte:E=>({d:.6,x:0,cri:'claque2',suivi:[0,.6,2],keys:[[.2,{neck:.5,ext:-5,jaw:.6,av:-8,pat:.7,twist:-.2}],[.3,{neck:-.05,ext:3,jaw:.3,av:8,pat:.5}],[.42,{neck:.35,av:-6}],[.6,{neck:.2,av:-3}]]}),
+  volte:E=>({d:.44,x:0,dos:1,cri:'pas1',keys:[[.1,{drop:5,twist:-.3}],[.3,{drop:4,twist:.3,tail:-.5}],[.44,{drop:3}]],racine:(m,t,dt)=>{if(t>.06&&t<.42){const g=angDiff(m.a,m.a+vise(m).rel+Math.PI);m.a+=clamp(g,-9.5*dt,9.5*dt)}}}),
+  mord:E=>{const S=E.rig==='serp'?.75:0,f=pente(E);return{d:.66,i:.46,x:34,po:E.av+22,cri:'mord',lance:1,fin:.6,suivi:[0,.36,2.6],keys:[[.24,{neck:.42,ext:-4,hp:.25,jaw:.4,av:-6,dresse:S*.8}],[.4,{neck:.58,ext:-6,hp:.3,jaw:.75,av:-9,dresse:S}],[.49,{neck:-.45-.32*f,ext:10,hp:-.12,jaw:1,av:12,pitch:-.22*f,drop:6*f}],[.6,{neck:-.42-.32*f,ext:9,hp:-.1,av:11,pitch:-.2*f,drop:6*f}],[.66,{neck:-.1,av:5}]],racine:(m,t,dt)=>elan(m,E,t,.38,.54,230,dt),coup:[[.43,.62,{p:['tete'],r:11,h:60,f:.84,rec:190}]]}},
+  happe:E=>{const S=E.rig==='serp'?1:0,f=pente(E);return{d:.86,i:.6,x:80,po:E.av+26,cri:'croc',lance:1,fin:.85,suivi:[0,.48,2.6],keys:[[.3,{neck:.3,ext:-6,hp:.2,jaw:.6,av:-10,drop:6,dresse:S*.7}],[.54,{neck:.4,ext:-9,hp:.25,jaw:1.1,av:-14,drop:8,sec:.2,dresse:S}],[.62,{neck:-.3-.4*f,ext:14,hp:-.1,jaw:1.2,av:16,pitch:-.24*f,drop:7*f}],[.78,{neck:-.3-.4*f,ext:14,jaw:.2,av:15,pitch:-.22*f,drop:7*f}],[.86,{neck:-.1,av:7}]],racine:(m,t,dt)=>elan(m,E,t,.54,.72,430,dt),coup:[[.57,.78,{p:['tete'],r:12,h:60,f:1,rec:240}]]}},
+  griffe:E=>({d:.62,i:.44,x:34,po:brasDe(E)+22,cri:'griffe',lance:1,fin:.6,suivi:[0,.34,2.6],keys:[[.22,{pat:1,twist:-.25,neck:.1}],[.38,{pat:1,twist:-.42,av:-5,jaw:.3}],[.48,{pat:1,coupe:1,twist:.45,av:10,neck:-.2,jaw:.5}],[.62,{pat:.7,coupe:1,twist:.25,av:6}]],racine:(m,t,dt)=>elan(m,E,t,.36,.5,240,dt,1),coup:[[.41,.58,{p:['patte','tete'],r:10,h:54,f:.84,rec:190}]]}),
+  revers:E=>({d:.5,i:.3,alt:1,x:24,po:brasDe(E)+22,cri:'griffe',lance:1,fin:.6,suivi:[0,.2,3.4],keys:[[.12,{pat:.8,twist:-.35,av:-3}],[.24,{pat:1,twist:-.5,av:-5,dresse:.2}],[.34,{pat:1,coupe:1,twist:.5,av:12,neck:-.2,jaw:.7}],[.5,{pat:.7,coupe:1,twist:.25,av:6}]],racine:(m,t,dt)=>elan(m,E,t,.22,.36,250,dt,1),coup:[[.27,.44,{p:['patte','tete'],r:10,h:54,f:.84,rec:190}]]}),
+  ciseau:E=>({d:.84,i:.6,x:40,po:brasDe(E)+26,cri:'griffes',lance:1,fin:.9,suivi:[0,.46,2.2],keys:[[.3,{dresse:.7,splay:.8,neck:.2}],[.54,{dresse:1,splay:1.1,neck:.3,av:-7,jaw:.5}],[.64,{dresse:1,coupe:1,splay:-.2,av:14,neck:-.2}],[.84,{dresse:.7,coupe:1,av:8}]],racine:(m,t,dt)=>elan(m,E,t,.52,.68,260,dt,1),coup:[[.57,.78,{p:['patte','tete'],r:13,h:56,f:1.05,rec:250}]]}),
+  poing:E=>({d:.66,i:.48,x:20,po:E.av*.8+36,cri:'poings',lance:1,fin:.65,suivi:[0,.38,2.4],keys:[[.24,{pat:1,dresse:.25,twist:-.25}],[.42,{pat:1,dresse:.4,twist:-.35,av:-5,drop:-3}],[.5,{pat:1,coupe:1,twist:.35,drop:8,av:9}],[.66,{pat:.7,coupe:1,drop:6,av:5}]],racine:(m,t,dt)=>elan(m,E,t,.4,.5,170,dt),ev:[[.48,m=>{m.ct2=(m.ct2||0)+1;const q=devantCible(m,E,E.av*.75+14);onde(m.x+Math.cos(m.a)*q-Math.sin(m.a)*m.cote*9,m.y+Math.sin(m.a)*q+Math.cos(m.a)*m.cote*9,36*m.taille,deg(E,.8))}]]}),
+  corne:E=>({d:.72,i:.5,x:26,po:E.av+20,cri:'cornes',lance:1,fin:.7,suivi:[0,.38,2],keys:[[.24,{ny:-.8,twist:-.3,neck:-.3,hp:-.1}],[.44,{ny:-1.15,twist:-.45,neck:-.4,drop:4}],[.56,{ny:1.15,twist:.45,neck:-.35,drop:5,av:9}],[.72,{ny:.7,twist:.25,neck:-.2}]],racine:(m,t,dt)=>elan(m,E,t,.42,.58,190,dt),coup:[[.46,.66,{p:['tete'],r:17,h:60,f:.9,rec:230}]]}),
+  leve:E=>({d:.78,i:.54,x:34,po:E.av+18,cri:'corne',lance:1,fin:.8,suivi:[0,.42,2.2],keys:[[.28,{hp:-.45,neck:-.5,drop:4,av:-4}],[.48,{hp:-.6,neck:-.6,drop:6,av:-9}],[.58,{hp:.7,neck:.7,drop:-4,pitch:.16,av:12,jaw:.5}],[.78,{hp:.4,neck:.4,pitch:.06,av:4}]],racine:(m,t,dt)=>elan(m,E,t,.46,.6,250,dt),coup:[[.49,.68,{p:['tete'],r:12,h:60,f:1,rec:290}]]}),
+  tete:E=>{const S=E.rig==='serp'?1:0,f=pente(E);return{d:.84,i:.6,x:20,po:E.av+22,cri:'pietine',lance:1,fin:.9,suivi:[0,.46,2],keys:[[.3,{neck:.5,hp:.3,dresse:.2+S*.7,av:-4}],[.54,{neck:.85,hp:.45,dresse:.35+S*.7,av:-7,jaw:.4}],[.62,{neck:-.9-.3*f,hp:-.25,av:12,drop:7+5*f,ext:6,pitch:-.2*f}],[.84,{neck:-.85-.3*f,hp:-.2,av:9,drop:7+4*f,ext:5,pitch:-.18*f}]],racine:(m,t,dt)=>elan(m,E,t,.52,.62,180,dt),ev:[[.61,m=>onde(...devant(m,devantCible(m,E,E.av*.95+8)),36*m.taille,deg(E,.95))]]}},
+  queue:E=>({d:.96,i:.46,x:26,po:Math.max(46,E.ar*.75),cri:'queue',lance:1,fin:.7,keys:[[.24,{drop:4,twist:-.4,tail:1.1}],[.42,{drop:5,twist:-.5,tail:1.5}],[.64,{drop:4,twist:.4,tail:-1.3}],[.96,{drop:2,tail:-.6}]],racine:(m,t,dt,s)=>{vaA(m,t,.26,.44,120,dt);if(t>.42&&t<.88){const r=E.rig==='serp'?5:TAU/.46;m.a+=m.cote*dt*r;if(E.rig==='serp')m.fouette=1}},coup:[[.45,.84,{p:['queue'],r:11,h:60,f:.92,rec:240}]]}),
+  pilon:E=>({d:.9,i:.64,dos:1,x:0,po:E.ar*.8+26,cri:'marteau',lance:1,fin:.9,keys:[[.3,{tail:.2,tlift:.9,drop:3}],[.56,{tlift:1.9,drop:4,pitch:-.08,sec:.1}],[.66,{tlift:-.35,drop:6}],[.9,{tlift:-.2,drop:4}]],racine:(m,t,dt)=>{if(t<.5){const g=angDiff(m.a,m.a+vise(m).rel+Math.PI);m.a+=clamp(g,-5*dt,5*dt)}},ev:[[.65,m=>{G.secousse=7;onde(J.tx,J.ty,46*m.taille,deg(E,1.05))}]]}),
+  dard:E=>({d:.78,i:.56,x:14,po:E.av*.9+30,cri:'dard',lance:1,fin:.7,suivi:[0,.44,2.4],keys:[[.28,{tlift:1.5,drop:4,pitch:-.05}],[.5,{tlift:2.3,drop:6,pitch:-.1,av:-4}],[.58,{tlift:3,drop:6,pitch:-.2,av:8}],[.78,{tlift:1.6,drop:3}]],racine:(m,t,dt)=>elan(m,E,t,.48,.58,150,dt),ev:[[.57,m=>onde(...devant(m,devantCible(m,E,E.av*.9+12)),32*m.taille,deg(E,.95))]]}),
+  pied:E=>({d:.6,i:.42,x:16,po:E.av*.6+34,cri:'sabots',lance:1,fin:.6,suivi:[0,.32,1.8],keys:[[.22,{dresse:.55,neck:.2}],[.36,{dresse:.75,neck:.28}],[.43,{dresse:-.03,drop:8,neck:-.1}],[.6,{drop:5}]],racine:(m,t,dt)=>vaA(m,t,.2,.42,80,dt),ev:[[.43,choc(E,E.av*.55,44,.76)]]}),
+  masse:E=>({d:.96,i:.68,x:20,po:E.av*.5+44,cri:'pietine',lance:1,fin:1,suivi:[0,.46,1.6],keys:[[.34,{dresse:.6,neck:.28}],[.6,{dresse:1,neck:.38,jaw:.5,drop:-3}],[.7,{dresse:-.05,drop:11,neck:-.35,jaw:.2}],[.96,{drop:8,neck:-.2}]],racine:(m,t,dt)=>vaA(m,t,.4,.68,90,dt),ev:[[.69,choc(E,E.av*.42,64,1.05)]]}),
+  ruade:E=>({d:.84,i:.58,dos:1,x:0,po:E.ar*.5+54,cri:'ruade',lance:1,fin:.7,keys:[[.3,{pitch:.12,drop:4,neck:.2}],[.5,{pitch:.16,drop:6,neck:.3,av:6}],[.6,{pitch:-.5,drop:-7,neck:-.4,av:-12,x1:E.rue?1:0}],[.74,{pitch:-.45,drop:-6,neck:-.3,av:-10,x1:E.rue?1:0}],[.84,{}]],racine:(m,t,dt)=>{if(t<.44){const g=angDiff(m.a,m.a+vise(m).rel+Math.PI);m.a+=clamp(g,-5*dt,5*dt)}},ev:[[.59,m=>{const q=E.ar*.45+16,x=m.x-Math.cos(m.a)*q,y=m.y-Math.sin(m.a)*q;for(const h of G.chasseurs)if(Math.hypot(h.x-x,h.y-y)<38)frapperChasseur(h,deg(E,1),290,m,{parable:1});poussiere(x,y,12,90);son('sol',.7)}]]}),
+  aile:E=>({d:.64,i:.42,x:0,po:112,lance:1,cri:'rafale',fin:.6,suivi:[0,.34,2],keys:[[.22,{aile:1,pitch:.2,neck:.2,dresse:.25}],[.38,{aile:1.25,pitch:.3,neck:.3,drop:-4,dresse:.3}],[.46,{aile:-.6,pitch:-.12,drop:6}],[.64,{aile:-.2,drop:3}]],ev:[[.43,m=>{son('roule');G.secousse=Math.max(G.secousse,3);poussiere(...devant(m,40),14,120);for(const h of G.chasseurs){const v=angDiff(m.a,Math.atan2(h.y-m.y,h.x-m.x)),D=Math.hypot(h.x-m.x,h.y-m.y);if(Math.abs(v)<1&&D<Math.max(112,E.av+40)&&!['roule','garde','ko'].includes(h.etat))frapperChasseur(h,deg(E,.35),220,m,{parable:1})}}]]}),
+  vrille:E=>({d:1.06,i:.42,x:70,po:Math.max(E.av*.8,40)+14,cri:'toupie',lance:1,fin:.9,suivi:[0,.3,2],keys:[[.2,{splay:.6,twist:-.6,drop:3}],[.36,{splay:1,twist:-.9,drop:4}],[.44,{splay:1.3}],[.94,{splay:1.3}],[1.06,{splay:.4}]],racine:(m,t,dt)=>{if(t>.38&&t<.96){const g=m.a+vise(m).rel;m.a+=m.cote*TAU/.58*1*dt;m.x+=Math.cos(g)*125*dt;m.y+=Math.sin(g)*125*dt;if(Math.random()<dt*24)poussiere(m.x,m.y,2,50)}},coup:[[.42,.94,{p:[1,2,3,4,5,6],r:4,h:56,f:.86,rec:220}]]}),
+  pince:E=>({d:.7,i:.48,x:32,po:E.av+18,cri:'pince',lance:1,fin:.65,suivi:[0,.38,2.4],keys:[[.24,{jaw:.9,neck:.15,av:-4,pat:.6}],[.42,{jaw:1.5,neck:.25,av:-9,pat:1}],[.51,{jaw:-.3,av:14,neck:-.15,pat:1,coupe:1}],[.7,{av:7}]],racine:(m,t,dt)=>elan(m,E,t,.4,.54,270,dt),coup:[[.45,.64,{p:['tete','patte'],r:12,h:58,f:.9,rec:210}]],ev:[[.5,()=>son('croc')]]}),
+  secoue:E=>({d:.84,i:.58,x:0,po:150,fx:'gerbe',cri:'secoue',fin:.6,keys:[[.24,{neck:.2,sec:.5,drop:4}],[.54,{neck:.3,sec:1.3,drop:6,throat:.4,quill:1,aile:.5}],[.62,{neck:-.3,drop:-3,quill:-.3}],[.84,{}]]}),
+  lance:E=>({d:.78,i:.52,x:0,po:240,fx:'salve',cri:'salve',fin:.6,suivi:[0,.46,2.2],keys:[[.24,{neck:.35,hp:.2,throat:.4,pat:1,twist:-.2,av:-4}],[.46,{neck:.55,hp:.35,throat:.7,pat:1,twist:-.35,av:-7,sec:.15}],[.56,{neck:-.3,hp:-.1,jaw:1,pat:1,coupe:1,twist:.3,av:8}],[.78,{av:3}]]}),
+  gonfle:E=>({d:1,i:.68,x:0,po:150,fx:'flot',cri:'gonfle',fin:.7,suivi:[0,.6,1.8],keys:[[.3,{neck:.4,hp:.25,throat:.7,ext:-4}],[.62,{neck:.65,hp:.42,throat:1.25,ext:-8,av:-7}],[.74,{neck:-.25,hp:-.1,jaw:1.2,ext:9,av:6}],[1,{jaw:.5,ext:4}]]}),
+  dresse:E=>({d:.94,i:.66,x:0,po:240,cri:'pousse',fin:.7,suivi:[0,.56,1.8],keys:[[.3,{dresse:.6,neck:.3,aile:.5}],[.6,{dresse:1,neck:.42,aile:.9,jaw:.4}],[.7,{dresse:-.05,drop:9,neck:-.3,aile:-.4}],[.94,{drop:6}]]}),
+  ouvre:E=>({d:.9,i:.6,x:0,po:240,cri:'eventail',fin:.6,suivi:[0,.52,2],keys:[[.28,{aile:.9,quill:.6,splay:.5,neck:.2,dresse:.2}],[.56,{aile:1.3,quill:1,splay:.8,neck:.35,dresse:.35,sec:.2}],[.66,{aile:-.5,quill:-.2,neck:-.25,av:7,jaw:.7}],[.9,{}]]}),
+  cri:E=>({d:.94,i:.62,x:0,po:170,fx:'anneau',cri:'chant',fin:.6,suivi:[0,.5,1.6],keys:[[.28,{drop:3,neck:-.2,throat:.6}],[.56,{drop:4,neck:-.3,throat:1}],[.66,{neck:.6,hp:.35,jaw:1.2,sec:.3,throat:-.1,aile:.8}],[.86,{neck:.55,hp:.3,jaw:1.1,sec:.25}],[.94,{neck:.2}]]}),
+  aspire:E=>({d:.96,x:50,po:E.av+40,cri:'gobe',suivi:[0,.9,1.6],keys:[[.26,{neck:.3,hp:.15,jaw:.7,av:-5}],[.9,{neck:.35,hp:.2,jaw:1.35,av:-9,ext:-5,sec:.14}],[.96,{neck:.35,jaw:1.3,av:-9}]],racine:(m,t,dt)=>{if(t>.28)for(const h of G.chasseurs){const v=angDiff(m.a,Math.atan2(h.y-m.y,h.x-m.x)),D=Math.hypot(J.mx-h.x,J.my-h.y);if(Math.abs(v)<.9&&D<170&&D>12&&h.etat!=='ko'){h.x+=(J.mx-h.x)/D*84*dt;h.y+=(J.my-h.y)/D*84*dt;if(Math.random()<dt*34){const a=m.a+(Math.random()-.5),q=60+Math.random()*60;part(J.mx+Math.cos(a)*q,J.my+Math.sin(a)*q,8,{vx:-Math.cos(a)*190,vy:-Math.sin(a)*190,l:.35,c:gc(E.elg),s:1})}}}}})};
+/* --- Du texte à l'attaque --- */
+const MOT_G=/^([a-z]+)(?:@([\d.]+))?(?:#(\w+))?$/,MOT_E=/^([a-z]+)(\d*)(?:#(\w+))?$/;
+function lirePhrase(txt){return txt.trim().split(/\s+/).map(w=>{if(/^\.?\d/.test(w))return{pause:+w};const[g,...x]=w.split('+'),a=MOT_G.exec(g);if(!a||!GESTE[a[1]])throw Error('geste inconnu : '+w);return{g:a[1],v:+(a[2]||1),c:a[3],fx:x.map(q=>{const b=MOT_E.exec(q);if(!b||!EFFET[b[1]])throw Error('effet inconnu : '+w);return{e:b[1],n:+b[2]||0,c:b[3]}})}})}
+/* la force est figée ici : les effets partent plus tard, quand la fiche a déjà retrouvé ses réglages */
+function phrase(E0,txt){const E=Object.create(E0);E.fort=(E0.fort||1)*(E0.sousDe?.86:.96);const L=lirePhrase(txt),A={ph:txt,pres:1,keys:[[0,{}]],suivi:[],ev:[],coup:[],cris:[],seg:[]};let T=0,imp=-9,x=0,por=null,loin=0,dos=0,nb=0,der=.6,prem=1;const nl=L.filter(w=>w.g&&GESTE[w.g](E,w).lance).length;let vus=0;
+  for(const w of L){if(w.pause){const k=A.keys[A.keys.length-1][1];A.keys.push([T+w.pause*.5,{...k,sec:(k.sec||0)+.16}],[T+w.pause,k]);T+=w.pause;continue}
+    const Q=GESTE[w.g](E,w),fx=w.fx.length?w.fx:Q.fx?[{e:Q.fx,n:0,c:w.c}]:[],I=Q.i??Q.d*.6,ap=prem&&(Q.lance||fx.length)&&Q.i>.3?Math.max(1.42/w.v,(.64-Math.min(T,.3))/Q.i):prem&&fx.length?Math.max(1/w.v,.42/Q.i):Q.lance||fx.length?Math.max(1/w.v,(.68-(T-imp))/Math.max(.2,Q.i??.4)):1/w.v,b=1/w.v,T0=T,G_=t=>T0+(t<I?t*ap:I*ap+(t-I)*b);
+    for(const[t,p]of Q.keys)A.keys.push([G_(t),p]);if(Q.suivi)for(let j=0;j<Q.suivi.length;j+=3)A.suivi.push(G_(Q.suivi[j]),G_(Q.suivi[j+1]),Q.suivi[j+2]/(Q.suivi[j]<I?ap:b));if(Q.cri){if(!A.cri)A.cri=Q.cri;else A.cris.push([T+.02,Q.cri])}
+    if(Q.lance||fx.length)imp=G_(I);if(Q.lance)vus++;const dernier=vus>=nl;for(const[t,f]of Q.ev||[])A.ev.push([G_(t),f]);for(const[c,d,h]of Q.coup||[])A.coup.push([G_(c),G_(d),{p:typeof h.p[0]==='string'?partsDe(E,...h.p):h.p,r:h.r,h:h.h,deg:deg(E,h.f*.87),rec:h.rec,parable:1,...(dernier?{}:{suite:1})}]);
+    for(const f of fx){const F=EFFET[f.e](E,f);A.ev.push([G_(I)+.01,m=>{if(m.etat==='atk')F(m)}])}
+    if(por===null){if(Q.lance||fx.length){const fl=fx.some(f=>LOIN.test(f.e));if(!Q.lance&&fl){loin=1;por=240}else if(!Q.lance)por=x+(fx.some(f=>f.e==='reste')?92:fx.some(f=>f.e==='nappe'||f.e==='demi'||f.e==='rond')?128:Math.min(150,Q.po||120));else por=x+(Q.x||0)*.8+(Q.po||60);dos=Q.dos&&!A.seg.some(s=>s.Q.dos)?1:0;nb=1}else x+=(Q.x||0)*.8+(Q.po&&!Q.lance&&Q.x?Q.po*.5:0)}
+    A.seg.push({Q,t0:T,t1:G_(Q.d),ap,b,I,n:A.seg.length});T=G_(Q.d);der=(Q.fin||.5)*(w.v<1?1:1/Math.sqrt(w.v));if(Q.lance||fx.length)prem=0}
+  A.d=T+der+.42+Math.min(.5,.12*vus);A.keys.push([A.d,{}]);A.ev.sort((a,b)=>a[0]-b[0]);A.coup.sort((a,b)=>a[0]-b[0]);if(!A.coup.length)delete A.coup;if(!A.ev.length)delete A.ev;
+  const nette=m=>{const s=A.seg[m.sgp];s?.Q.fini?.(m);m.z=0;m.vole=0};
+  A.debut=m=>{m.sgp=-1;m.sge=null};A.racine=(m,t,dt)=>{let i=A.seg.findIndex(s=>t>=s.t0&&t<s.t1);if(i!==m.sgp){if(m.sgp>=0)nette(m);const c0=m.cote;m.sgp=i;if(i>=0){const s=A.seg[i];m.sge={n:i};if(i)m.cote=s.Q.alt?-c0:vise(m).rel>0?1:-1;s.Q.debut?.(m,m.sge)}}if(i<0){m.z=0;return}const s=A.seg[i],u=t-s.t0,l=u<s.I*s.ap?u/s.ap:s.I+(u-s.I*s.ap)/s.b;if(i&&!s.Q.dos&&l<Math.min(.32,s.I*.65)){const v=vise(m).rel;if(Math.abs(v)>.5)m.a+=clamp(v,-7.5*dt,7.5*dt)}s.Q.racine?.(m,l,dt/(l<s.I?s.ap:s.b),m.sge)};A.fin=m=>{nette(m);m.sgp=-1};
+  const d1=Math.max(62,por??120);A.qp=dos?{b:1.3,d1}:loin?{a:1.1,d0:46,d1:260}:{a:1,d0:d1>150?40:0,d1:Math.min(250,d1+12)};return A}
+const matieres=(E,txt)=>{const r=[];for(const w of lirePhrase(txt)){if(w.pause)continue;const Q=GESTE[w.g](E,w),L=[...(w.fx.length?w.fx:Q.fx?[{e:Q.fx,c:w.c}]:[]),...(w.g==='glisse'?[{e:'glisse',c:w.c}]:[])];for(const f of L){if(f.c&&!ELEM[f.c]){r.push(f.c);continue}const c=f.c||E.elg;for(const q of MATIERE[f.e]){const k=c+q;if((q==='Z'||q==='N')&&zoneDe(c)!==k)continue;if(q==='P'&&f.e==='nappe'&&zoneDe(c))continue;r.push(k)}if(f.e==='flot'||f.e==='lob'){const z=zoneDe(c);if(z)r.push(z)}}}return r};
+/* --- Le rythme : combien de temps il arme, s'il retient son coup, et combien il reste découvert --- */
+const RYTHME={v:[1.16,0,1.14,1.12],n:[1.24,.04,1.2,1.2],s:[1.1,.2,1,1],t:[1.22,.32,1.06,1],l:[.84,.06,.9,.84],b:[1,0,1.18,.86],p:[.78,.2,.86,1.04],c:[.96,0,1.04,1],h:[1.26,.16,1.1,1.06]};
+function rythmer(k,A,n,st){const R=RYTHME[st]||RYTHME.c,h=(a,b)=>hash(k.length*17+n.length*5+a,k.charCodeAt(1)*3+k.charCodeAt(k.length>>1)+n.charCodeAt(0)+n.charCodeAt(n.length-1)*2+b),c=A.coup?.[0]?.[0],e=A.ev?.[0]?.[0],i0=A.ph?Math.min(c??9,e??9):c??e??Math.min(1,A.d*.3);let z=i0;for(const q of A.coup||[])z=Math.max(z,q[1]);if(!A.coup||A.ph)for(const q of A.ev||[])z=Math.max(z,q[0]);
+  const pre=Math.min(R[0]*(.9+h(1,7)*.2),Math.max(1,i0/.58)),hold=i0>.45?R[1]*(.5+h(3,11)):0;return{i0,z,pre,hold,inter:R[2]*(.92+h(5,3)*.16),post:R[3]*(.94+h(9,5)*.12),C:(A.coup||[]).map(q=>[q[0]-.1,q[1]+.04]),seul:c===undefined&&e===undefined}}
+const tempoDe=(m,A)=>{const q=m.E.tp?.[m.atk];if(!q||lecDe)return 1;const t=m.at;if(q.seul)return t<q.i0?q.pre:1;if(t<q.i0-.14)return q.pre;if(t<q.i0-.08)return q.hold?.06/(.06+q.hold):1;if(t>q.z+.08)return q.post;if(t<q.i0+.02)return 1;for(const c of q.C)if(t>c[0]&&t<c[1])return 1;return A.ph||q.C.length>1?q.inter:1};
+/* --- L'allure : ce qu'il fait entre deux attaques --- */
+const ALLURE={F:{},R:{lat:62,tour:[1.3,2.8]},S:{sac:1},P:{v:1.22,pres:.5,att:.88},G:{loin:46,rec:1.7,att:.95},D:{der:46},Z:{zig:92},M:{v:.8,tourne:1.18,att:.92},H:{fuit:1,lat:40,tour:[.9,1.8]}};
+function allure(m,d,rel,v,dt){const a=ALLURE[m.E.all_]||ALLURE.F;let l=0;if(a.v)v*=a.v;if(a.pres&&d<m.E.vit.pres&&v<0&&d>m.E.vit.pres*a.pres)v=0;if(a.loin){if(d<m.E.vit.loin+a.loin&&v>0)v*=.25;if(d<m.E.vit.loin*.8)v=-(m.E.vit.recul||46)*a.rec}
+  if(a.lat&&Math.abs(rel)<1&&d<260){if(!(m.alT>m.t)){m.alS=m.alS?-m.alS:G.rng()<.5?-1:1;m.alT=m.t+a.tour[0]+G.rng()*(a.tour[1]-a.tour[0])}l=m.alS*a.lat*(d<m.E.vit.loin*1.6?1:.5)}
+  if(a.sac){const u=(m.t*1.15+m.taille*5)%1;v*=u<.42?1.9:.08}if(a.der&&d<300)l=Math.sin(m.t*1.7+m.taille*9)*a.der;if(a.zig&&v>20)l=Math.sign(Math.sin(m.t*5.2))*a.zig;
+  if(a.fuit&&m.apres>0&&d<150){m.apres-=dt;v=-165}if(l){m.x-=Math.sin(m.a)*l*dt;m.y+=Math.cos(m.a)*l*dt}m.lat=l;return v}
+/* --- Le port et les manies : on le reconnaît avant même qu'il attaque --- */
+const PORT=[{},{drop:4,neck:-.22,hp:.06},{neck:.26,hp:-.06},{drop:2,neck:-.38,hp:.12},{splay:.45,drop:2},{rol:.05,ny:.12},{neck:.12,tlift:.5}],MANIE={hoche:(c,u)=>{c.neck+=Math.sin(u*19)*.3},ecoute:(c,u)=>{c.ny+=Math.sin(u*Math.PI)*.8;c.neck+=.15},fouette:(c,u)=>{c.tail+=Math.sin(u*16)*.9},ebroue:(c,u)=>{c.sec+=.55*Math.sin(u*Math.PI)},claque:(c,u)=>{c.jaw+=Math.max(0,Math.sin(u*20))*.8},deploie:(c,u)=>{c.aile+=Math.sin(u*Math.PI)*.9},gratte:(c,u)=>{c.leg+=Math.max(0,Math.sin(u*14))*9;c.neck-=.2*Math.sin(u*Math.PI)},enfle:(c,u)=>{c.throat+=Math.sin(u*Math.PI)*.8},tasse:(c,u)=>{c.drop+=Math.sin(u*Math.PI)*7},balance:(c,u)=>{c.rol+=Math.sin(u*12)*.1;c.side+=Math.sin(u*12)*3}};
+const manieres=E=>{const P=Object.values(E.parties).map(p=>p.nom).join(' ');return['hoche','ecoute','ebroue','claque','enfle','tasse','balance',...(MEMBRE.queue.test(P)?['fouette','fouette']:[]),...(MEMBRE.aile.test(P)?['deploie','deploie']:[]),...(E.rig==='quad'||E.rig==='main'?['gratte']:[])]};
+function manie(m,c){const q=m.E.man;if(!q||m.essouffle>0)return;const p=PORT[q.p];for(const k in p)c[k]+=p[k];const u=(m.t+q.d)%q.T;if(u<q.l)MANIE[q.a](c,u/q.l)}
+/* --- Chaque espèce reçoit les siens, une fois pour toutes --- */
+const GESTES={},GESTES_V={};
+function ecrireGestes(txt){for(const l of txt.trim().split('\n')){const[k,st,al,...P]=l.trim().split('|');if(P.length)GESTES[k]={st,al,P}}}
+function personnaliser(k){const E=ESP[k],g=GESTES[k];if(!E||!g||!E.atk||Object.hasOwn(E,'phr'))return;const B=E.souche&&E.sousDe?ESP[E.sousDe]:null,fam=B&&GESTES[E.sousDe]?.P[0];E.elg=elDe(k);
+  if(E.av===undefined){const m=E.anc?.m[1];E.av=(m?m[0]:104)*(E.k||1);E.ar=E.hits?Math.max(30,-Math.min(...E.hits.map(h=>Math.min(h[2],h[6])))*(E.k||1)):90}
+  E.atk={...E.atk};for(const n in E.atk)if(E.atk[n].ph)delete E.atk[n];const P=[...g.P,...(fam?[fam.replace(/#\w+/g,'')]:[])],fs=E.fort,pr=Object.hasOwn(E,'fort');if(Object.hasOwn(E,'fd')&&E.fd)E.fort=1/E.fd;
+  E.phr=P.map((t,i)=>{const n='geste'+(i+1);E.atk[n]=phrase(E,t);return n});E.fort=fs;if(!pr)delete E.fort;E.all_=g.al;E.neufs=[...new Set([...(E.neufs||[]),...P.flatMap(t=>matieres(E,t))])].filter(q=>SCULPT[q]||DEC[q]||ZSPR[q]);
+  /* des bras très hauts passaient au-dessus des têtes : leurs coups descendent maintenant assez bas */
+  {const p=partsDe(E,'patte'),Z=(E.hits||[]).filter(h=>p.includes(h[0])).map(h=>Math.min(h[4]-h[5],h[8]-h[9])*(E.k||1));if(p.length<3&&Z.length&&Math.min(...Z)>24)for(const n in E.atk)for(const q of E.atk[n].coup||[])if(q[2].p.includes(p[0]))q[2].h=Math.max(q[2].h||30,88)}
+  E.tp={};for(const n in E.atk)if(!/^(rugit|alerte|furie|unique|bain)$/.test(n))E.tp[n]=rythmer(k,E.atk[n],n,g.st);
+  const h=(a,b)=>hash(k.charCodeAt(0)*3+k.length*a,k.charCodeAt(2)+k.charCodeAt(k.length-2)*b),M=manieres(E);E.man={p:Math.floor(h(3,5)*PORT.length)%PORT.length,a:M[Math.floor(h(7,2)*M.length)%M.length],T:3.4+h(5,9)*3.6,d:h(2,3)*9,l:.5+h(4,4)*.5}}
+/* plus d'une attaque sur deux vient de ses propres enchaînements */
+function choixGeste(m,d,rel){const E=m.E;if(!E.phr||lecDe)return null;const a=Math.abs(rel),L=[],hors=q=>!q||q.si&&!q.si(m)||q.a&&a>q.a||q.b&&a<q.b||q.d0&&d<q.d0||q.d1&&d>q.d1,S=E.sigNom||E.o?.sig;
+  if(G.rng()>.52)return S&&m.dernier!==S&&G.rng()<.28&&!hors(E.atk[S]?.q)?S:null;for(const n of E.phr){if(!hors(E.atk[n].qp))L.push([n,n===m.avant?.25:1])}if(!L.length)return null;const n=tirage(m,L);m.avant=n;return n}
+</script>
+<script>
+/* ===== Le carnet des gestes =====
+   bête | rythme | allure | ses enchaînements, écrits pour son corps
+   rythme : v vif, n nerveux, s sournois, t traître, l lourd, b brutal, p patient, c coulant, h haché
+   allure : F droit devant, R rôde, S par à-coups, P colle, G garde ses distances, D dérive, Z zigzague, M pivote sur place, H harcèle */
+ecrireGestes(String.raw`
+coquillard|l|M|tete tete@.8|recul gonfle+arc3#nacre|stop masse+rond#nacre
+groinfouge|b|F|leve leve@1.2|ruee .25 leve+nappe2#boue|pied@1.1 leve
+tatouroule|n|Z|griffe revers queue|recul vrille+gerbe6#sable|feinte bond griffe
+coqardent|n|S|mord@1.3 mord@1.3 bond|aile+arc5#plume ruee|cote mord cote mord
+porquepic|s|M|volte ruade+arc7#os|secoue+gerbe8#os mord|griffe recul+salve#os
+boueron|l|F|pied corne corne@1.2|glisse#boue leve|dresse+lob3#boue ruee
+oursepine|l|P|griffe revers masse|dresse .3 griffe griffe@1.3 tete|secoue+lob4#plante ruee
+gorgeronce|b|F|mord mord@1.2 queue|pied .2 happe queue+demi#plante|recul cri bond mord
+galetin|l|M|poing poing@1.3 masse+rond#pierre|secoue+lob4#pierre|vrille+gerbe8#pierre poing
+mousseron|p|M|gonfle+nappe4#moisi tete|dresse+reste4#moisi recul|queue masse+anneau
+nuagelin|c|D|cote+pas#foudre cote+pas#foudre|secoue+gerbe10#eclairs masse|contour lance+rang#eclairs
+echardon|n|S|mord mord@1.3 secoue+arc7#plante|ouvre+demi#plante ruee|aile cote+salve#plante mord
+toxinelle|n|Z|bond recul+nappe2#poison|volte pilon+lob3#poison|feinte happe bond
+lanternoir|s|R|griffe revers mord@.8|contour .3 happe|cri .2 queue griffe
+tintaile|p|R|cri@1.2 queue cri@.85|pilon .3 pilon+anneau#or|mord corne ruee+orbe2#or
+cristallope|v|R|ruee volte ruade|bond bond@1.2 dresse+croix#etoile|feinte corne leve+arc5#etoile
+ambrelin|l|M|glisse#miel .3 masse|tete+nappe3#miel leve|stop gonfle+lob5#miel
+salinor|l|M|pied+chemin#pierre pied+chemin#pierre masse+mur#pierre|leve .2 mord|dresse+etau#pierre tete
+cuivrecorne|b|F|corne corne@1.25 leve|ruee recul ruee@1.2|dresse+anneau#metal pied pied@1.3
+veilleronde|p|D|contour ruee+gerbe8#lune|ouvre+etau#lune .4 masse|cligne .3 lance+salve5#lune
+soufflebraise|b|F|mord .2 gonfle+flot#feu aile|aile aile@1.2 bond+nappe3#feu|ruee queue+demi#feu
+givrelame|t|R|passe passe@1.15 .3 happe|aile+arc5#glace passe|survole queue+rond#glace
+orageon|h|S|griffe+pas#foudre revers+pas#foudre mord|tete+chemin#eclairs queue|bond .3 ouvre+gerbe10#eclairs
+miroitelle|t|Z|feinte cligne mord|cligne@1.3 cligne@1.3 happe|ouvre+arc5#lune passe
+encrefeuille|s|R|griffe recul+lob3#encre|cligne griffe revers|contour aile+nappe3#encre mord
+verrelune|p|G|lance+rang2#lune cote lance+rang2#lune|aile passe volte queue|ouvre+pluie6#lune griffe
+cendrelin|n|Z|feinte mord|bond .3 tete|gonfle+flot#feu recul
+ferrugon|l|M|griffe .4 griffe .4 masse|pied+rond#metal ruee|corne .3 tete+rang#metal
+marecor|l|P|aspire mord mord@.8|gonfle+arc5#eau glisse#boue|masse queue+lob4#boue
+sablombre|t|R|plonge griffe revers|leve queue+arc7#sable|plonge@1.2 .2 plonge@1.2
+petalune|c|R|vrille+gerbe8#petale recul vrille+gerbe8#petale|ruade volte corne|bond bond corne+arc5#petale
+corallion|l|M|griffe+mur#corail mord|pied+rond#corail .3 queue+rond2#corail|masse+etau#corail
+zephyrion|c|D|contour mord queue|cri+gerbe10#vent .2 happe|mord recul+arc5#vent glisse#vent
+basaltor|l|M|pied pied@.9 masse+croix#roche|tete+reste4#roche recul|corne ruee+nappe3#feu
+plumacier|v|H|aile+boucle3#metalF ruee|mord mord@1.4 recul+arc5#metalF|bond aile aile+salve#metalF
+trigueule|b|P|mord+flot#feu mord@1.2+rang#glace mord@.8+nappe3#poison|griffe revers masse+rond2#roche|aile survole queue+gerbe12#poison
+nacrelle|s|M|boule boule@1.2 mord|mord .5 mord@1.4|gonfle+arc5#eau queue
+souffletoile|p|D|cligne griffe+arc5#etoile|ouvre+pluie6#etoile ruee queue|contour cri+croix#etoile mord
+faucheronde|t|R|queue queue@1.2+boucle#os|passe .3 volte pilon+demi#os|feinte queue+arc5#os
+brumaile|s|Z|bond .4 mord|aile+nappe3#glace cote bond|mord recul cote happe
+doyendescendres|l|M|griffe .3 griffe tete+rang3#feu|gonfle+flot#feu .4 gonfle+flot#feu masse+rond2#feu|aile+nappe4#cendre mord queue
+dolmenhir|l|M|masse .4 masse+rond#pierre|leve .3 tete+chemin#pierre|vrille ruee
+gobemarche|s|S|stop .4 happe|mord mord mord@.7|griffe+reste3#plante recul
+arbrevieux|l|M|poing+chemin#planteR poing+chemin#planteR|griffe .3 griffe masse+rond2#planteR|secoue+pluie6#plante poing
+epouvantard|h|Z|vrille griffe revers|cligne griffe+arc3#nuit|bond@1.2 bond@1.2 .4 ciseau
+ruchard|b|P|griffe revers griffe tete|masse+orbe2#abeille|ruee griffe+nappe3#miel
+champiroi|p|M|poing+reste3#bombe recul|bond masse+nappe4#moisi|secoue+gerbe9#moisi poing poing
+gelatombe|c|S|bond@.9 bond@1.1 griffe|aspire tete|secoue+lob3#gelee vrille
+brumeline|c|D|survole ouvre+gerbe8#eclairs|cote+pas#foudre cote+pas#foudre vrille|cri+orbe2#eclairs
+oursidor|n|S|boule .3 boule|bond+gerbe8#os mord|secoue+arc9#os recul
+cinqbranches|v|Z|boule boule@1.2 bond|vrille+gerbe6#sable tete|ruee cote ruee
+nautilion|h|G|recul+salve#eau recul+salve#eau|aspire mord mord|vrille+nappe3#encre recul
+empilou|h|F|poing aile+arc3#ventF leve|ruee poing poing@1.3|dresse .4 masse+orbe#ventF
+lichenaire|c|R|plonge poing|griffe revers glisse#eau|aspire ciseau+nappe3#eau
+mantelame|t|R|stop griffe griffe@1.4 ciseau|passe .4 passe@1.3|ruee ciseau+croix#plante
+crabastion|h|R|cote pince cote pince|griffe revers poing+rond#pierre|cote+lob3#eau cote masse
+varanoir|s|P|mord queue mord|feinte cote happe|glisse#poison queue+nappe3#poison
+scaracorne|b|F|leve leve@.8|ruee .2 corne leve|aile bond corne+arc5#boue
+tisseronde|h|Z|bond mord recul+nappe3#soie|cote+lob2#soie cote mord mord|dresse+etau#soie happe
+crapoduc|l|S|bond .3 happe|gonfle+anneau#eau bond|aspire tete bond+nappe2#eau
+axolotide|c|R|queue recul+arc3#eau|mord cote mord|ruee queue queue@1.2
+cameleombre|t|R|cligne .3 happe|griffe recul cligne mord|stop .5 queue mord
+pangolame|n|S|boule griffe revers|queue+arc5#os boule|feinte griffe queue
+ramurige|b|F|corne leve ruade|pied+chemin#planteR pied+chemin#planteR leve|ruee corne corne
+grandhulotte|s|R|survole happe|aile+arc5#ventF survole mord|stop .4 bond mord
+ocellion|p|D|ouvre+etau#lune passe|mord mord aile+gerbe10#metalF|contour ouvre+rang3#lune
+corvinuit|v|H|passe recul+arc3#nuitF|mord cligne mord|aile survole passe
+poulpierre|p|M|tete+pas#tentacule|vrille+gerbe8#encre cligne|aspire masse+rond#tentacule
+chauvesonge|h|Z|cri cri@1.3 bond|griffe revers aile+anneau#nuit|survole mord survole mord
+mantaciel|c|D|glisse#vent queue|aile+pas#foudre passe|survole vrille+gerbe8#vent
+gorilroc|b|P|poing poing poing@.7+rang#pierre|griffe .2 tete masse|bond+rond#pierre poing
+poingcorail|v|S|poing@1.5 poing@1.5 .4 ciseau|cote poing@1.4 cote poing@1.4|recul+salve#eau ruee
+papillune|c|D|aile+nappe3#moisi passe|contour secoue+gerbe8#lune|cote+arc3#lune cote+arc3#lune ruee
+cranermite|s|M|griffe revers recul|stop .4 tete+arc7#os|cote griffe vrille
+hippogouffre|l|P|aspire mord .3 masse|pied glisse#eau|mord+flot#eau mord@.8 tete+anneau#eau
+lucanoir|b|F|pince leve|pince@1.3 pince@1.3 corne|ruee@.9 pince+rang#metal
+tortuguerre|p|M|stop .6 happe|pied .3 pied .3 queue|recul masse+anneau#eau mord
+sabrefauve|v|R|griffe revers bond|cote griffe griffe happe|cri .2 ruee bond
+mamolaine|l|M|corne corne@.8 pied+rond#glace|leve+lob3#glace ruee|pied pied masse+rang3#glace
+griffaresse|p|M|griffe .4 griffe .4 ciseau|stop .5 griffe@1.4 griffe@1.4|masse poing+mur#plante
+cornelaine|b|F|ruee leve+lob3#pierre|corne leve corne|pied recul ruee leve
+domecuir|l|M|volte pilon .3 pilon|mord .3 boule|masse+arc7#pierre queue
+titanud|s|R|contour mord .4 mord|glisse#poison queue|feinte happe recul+nappe3#poison
+millarmure|v|Z|ruee ruee@1.2 queue|plonge mord mord|contour secoue+gerbe8#boue
+libellame|v|S|passe stop passe@1.3|cote cote happe|aile+arc3#vent stop ruee
+anomalure|c|D|aspire ciseau|griffe .2 griffe ruee|vrille cri+gerbe8#eau
+cuirassandre|l|P|mord .4 mord+anneau#eau|ruee queue tete|aspire mord@.8 masse
+scieronde|t|R|mord passe queue+boucle#scie|glisse#eau mord|vrille+gerbe8#os .3 happe
+cinquil|h|D|mord@1.3 cote mord@1.3|feinte feinte@1.3 happe|ouvre+arc5#eau cote+pas#eau
+grandvoile|s|G|tete .2 tete@.8|aile survole tete+rond#vent|recul ruee tete
+trompecrete|h|H|cri+arc5#noteB recul|queue cri+anneau#or ruee|pied pied@1.3 corne
+faucheplume|l|P|griffe griffe griffe@.7|ciseau+arc5#petale queue|stop .3 ciseau .3 ciseau@1.3
+tricornac|b|F|corne leve ruee|feinte ruee@1.15|pied queue masse
+massegrume|l|M|volte pilon queue|queue queue@.85+rond#os|ruee volte pilon+arc7#os
+voilepine|c|R|mord mord@1.15 plonge|glisse#eau griffe queue|griffe .3 happe+flot#eau
+longecol|l|M|tete .4 queue+anneau#sable|pied .3 pied .3 tete+rang#sable|volte pilon+rond#sable .4 masse
+tarasque|b|P|griffe revers dard|mord+flot#feu dard pied|masse .3 dard dard@1.3
+betedugevaudan|t|H|recul .2 bond ruee|cligne griffe revers mord|contour bond .2 mord
+drac|c|R|ruade glisse#eau|pied ruade pied|mord .2 volte ruade+lob3#eau
+cocatrix|h|S|mord mord volte pilon|aile bond mord|gonfle+flot#poison queue+nappe3#poison
+vouivre|s|D|contour happe queue|aile+arc5#sang mord|gonfle+flot#feu glisse#feu
+dahu|n|F|corne .3 ruade|bond corne|pied ruee
+loucarcolh|p|M|aspire mord .5 tete+nappe4#gelee|tete+pas#tentaculeV tete+pas#tentaculeV|stop masse+rond#tentaculeV
+gargouille|t|M|stop .5 griffe poing|survole poing+rond#pierre|aile .3 tete+arc7#pierre
+basilic|s|R|mord .4 queue+nappe3#poison|griffe mord griffe|contour gonfle+flot#poison
+lavelue|l|M|queue+gerbe10#plante mord|masse .3 queue+arc7#plante|mord+flot#feu .4 boule
+tatzelwurm|n|Z|bond recul bond|mord plonge mord|recul+nappe2#poison bond happe
+loupgarou|v|P|griffe griffe@1.2 griffe@1.4 happe|bond griffe revers|recul cri ruee ciseau
+yeti|b|F|poing poing masse+rond#glace|griffe recul lance+lob3#glace|cri .2 bond poing+rang#glace
+kraken|p|M|aspire tete+rond#tentacule|gonfle+flot#encre cri+croix#tentacule|vrille+nappe4#encre .3 masse+anneau#eau
+griffon|v|H|survole griffe revers|aile+arc5#ventF ruee griffe|mord mord recul bond
+chimere|h|P|mord+flot#feu queue+nappe3#poison|griffe griffe mord dard|ruee .2 leve gonfle+arc5#feu
+manticore|s|R|dard dard@1.3 griffe|cri+anneau .3 dard+arc7#os|griffe recul+arc5#os bond
+hydre|l|M|mord .2 mord@.8 queue|gonfle+flot#poison mord+nappe3#poison|queue+arc7#poison masse
+cerbere|b|P|mord mord@1.3 ruee+flot#feu|griffe mord+rang#feu mord+rang#feu|cri cri@1.3 bond
+nue|h|D|griffe+pas#foudre cligne griffe+pas#foudre|ruee queue+gerbe8#eclairs|cri+croix#eclairs mord
+tsuchigumo|t|Z|mord bond recul+nappe3#soie|plonge mord mord|dresse+etau#soie .2 ruee
+ammit|l|P|mord .3 mord .3 masse+rond#sable|griffe revers ruade|stop happe+rang#sable
+wolpertinger|n|S|corne .2 corne|cote ruee cote|aile+arc3#vent ruee
+cusith|h|R|griffe .2 ruee mord|griffe cligne mord|bond queue+orbe2#follet
+racinelle|n|H|poing recul+lob2#boue|cri .3 bond|vrille poing
+citrouillard|c|S|bond .3 bond+nappe3#feu|secoue+lob4#feu vrille|gonfle+flot#feu .4 masse
+follette|h|D|cligne lance+salve#follet|contour secoue+gerbe8#follet|cote+pas#follet cote+pas#follet ruee+orbe2#follet
+`);
+/* les sous-espèces gardent un geste de famille et en apprennent deux, tirés de leur élément */
+ecrireGestes(String.raw`
+coquillard2|p|G|tete+rond recul+arc5|glisse .2 tete
+groinfouge2|n|Z|leve+flot leve|feinte ruee+nappe2
+tatouroule2|h|S|vrille+pas griffe+pas|queue .2 ruee+arc5
+coqardent2|v|H|survole mord aile|aile+arc7 recul aile+arc7
+porquepic2|t|R|recul+lob3 volte ruade|griffe .4 secoue+demi
+boueron2|p|M|pied+nappe2 .3 pied+nappe2 corne|leve+lob4 glisse
+oursepine2|p|M|tete+mur griffe|griffe+chemin griffe+chemin masse
+gorgeronce2|s|R|mord+rang .3 mord+rang|cri+croix recul happe
+galetin2|b|F|poing+rond poing+rond|ruee vrille+salve
+mousseron2|s|D|queue+orbe2 cri|cligne tete+reste3
+nuagelin2|h|S|masse+gerbe12 .3 masse|cote+lob2 cote+lob2 cote+lob2
+echardon2|b|P|aile+flot mord mord|ruee+reste3 recul+arc5
+toxinelle2|t|H|happe recul+reste4|dard+demi bond
+lanternoir2|c|D|griffe+anneau griffe+anneau|survole .3 queue+rond
+tintaile2|t|G|stop .5 cri+etau|queue .3 queue+orbe2 mord
+cristallope2|n|Z|ruee+pas ruee+pas|corne volte ruade+arc7
+ambrelin2|c|P|bond+nappe3 leve|corne .4 tete+lob4 corne
+salinor2|b|F|glisse masse+croix|mord+flot tete+mur
+cuivrecorne2|p|R|leve+orbe2 contour corne|dresse+pluie6 .3 ruee
+veilleronde2|t|G|cligne cligne ruee|cri+etau lance+rang3
+soufflebraise2|v|D|survole tete+pas|aile+arc5 passe queue
+givrelame2|b|P|mord passe mord|ruee+demi .3 aile+boucle
+orageon2|l|F|griffe .2 mord+flot griffe|tete+reste4 ruee
+miroitelle2|s|H|passe+orbe cligne passe|mord .5 mord@1.4 recul+lob3
+encrefeuille2|b|P|griffe+demi revers|survole mord+mur
+verrelune2|v|D|griffe revers aile+arc7|contour queue+orbe2 mord
+cendrelin2|v|S|mord+arc3 recul|bond+gerbe8 .3 bond
+ferrugon2|p|G|masse+nappe4 .3 corne|recul griffe+rang griffe
+marecor2|b|M|mord .2 tete+rond2|queue+salve5 masse
+sablombre2|n|H|griffe+arc3 revers+arc3 plonge|leve .2 happe
+petalune2|b|F|ruade+flot corne+nappe2|vrille+rond ruee
+corallion2|p|R|ouvre+pluie6 griffe|mord+orbe2 .3 queue
+zephyrion2|t|R|mord .4 happe+croix|cri+etau contour mord
+basaltor2|p|P|tete+chemin pied+rond|corne corne masse+mur
+plumacier2|h|D|aile+pas aile+pas mord|survole .2 ruee+arc7
+trigueule2|p|M|mord+rond mord .3 tete+rang3|griffe queue+mur mord+flot
+nacrelle2|n|Z|boule+rond mord|queue queue+arc5 recul
+souffletoile2|t|G|cligne .4 cri+rond2|griffe+orbe revers+orbe mord
+faucheronde2|l|M|queue+demi .3 queue|happe volte pilon+croix
+brumaile2|h|F|bond+gerbe10 mord|aile+salve5 bond .2 bond
+doyendescendres2|p|R|tete+mur .3 griffe+rang griffe+rang|survole masse+rond2 queue
+dolmenhir2|b|F|leve+lob4 masse|ruee+reste4 .3 masse
+gobemarche2|p|M|aspire happe+rond|mord+demi griffe
+arbrevieux2|c|D|griffe+pluie4 griffe|vrille+gerbe12 poing+pas
+epouvantard2|t|R|griffe+orbe cligne griffe+orbe|stop .5 bond ciseau
+ruchard2|l|M|masse+nappe4 griffe|tete .3 ruee+reste3
+champiroi2|v|S|bond+gerbe8 bond|poing+demi cri masse
+gelatombe2|s|P|tete+flot .3 tete|aspire vrille+lob4
+brumeline2|t|H|vrille+arc7 cote vrille|ouvre+croix survole
+oursidor2|b|F|boule+flot .2 boule+flot|mord secoue+gerbe12
+cinqbranches2|t|D|boule .5 boule@1.3|tete+rond2 vrille
+nautilion2|b|P|mord+flot mord+flot recul|ruee+nappe3 .3 tete+lob4
+empilou2|c|R|aile+gerbe10 poing leve|bond .3 poing+rond
+lichenaire2|l|M|poing+rang .2 poing+rang|ciseau plonge+rond
+mantelame2|n|H|griffe+arc3 griffe+arc3 recul|stop .6 ruee ciseau+boucle
+crabastion2|b|M|pince poing+nappe3|cote cote masse+rond2
+varanoir2|v|H|mord+orbe recul mord|queue+rond .2 queue
+scaracorne2|s|D|boule leve+arc5|corne .5 corne@1.4 aile+pluie4
+tisseronde2|n|S|cote+pas cote+pas bond|mord+etau .2 mord
+crapoduc2|b|P|bond+anneau bond+anneau|happe .3 gonfle+salve5
+axolotide2|t|D|queue+orbe2 mord|recul+lob3 .3 queue+demi
+cameleombre2|v|S|griffe+arc5 cligne griffe+arc5|happe .2 queue+gerbe8
+pangolame2|c|R|boule+demi queue|griffe+orbe .3 boule
+ramurige2|p|M|leve+rang leve+rang|corne .3 pied+rond2 corne
+grandhulotte2|t|D|stop .5 survole happe+rond|aile+pluie6 passe
+ocellion2|s|R|cligne mord ouvre+etau|passe .4 ouvre+orbe3
+corvinuit2|h|S|cligne passe cligne passe|aile+orbe2 mord
+poulpierre2|v|D|vrille+arc7 .2 vrille+arc7|masse+rond tete
+chauvesonge2|b|H|mord+flot survole griffe|cri+gerbe10 .3 bond+nappe3
+mantaciel2|t|G|passe+pas passe+pas|queue+gerbe10 glisse
+gorilroc2|p|M|poing+rond .4 poing+rond tete|ciseau+mur griffe
+poingcorail2|n|D|poing@1.4+arc3 recul poing@1.4+arc3|ciseau+croix cote ruee
+papillune2|n|H|passe aile+arc5 passe|ouvre+rang2 .3 aile+nappe3
+cranermite2|t|S|griffe+lob3 recul griffe|plonge tete+flot
+hippogouffre2|b|M|mord+flot .2 pied+nappe3|aspire tete+rond2
+lucanoir2|v|S|pince+salve cote pince+salve|bond leve+croix
+tortuguerre2|s|P|mord .3 tete+pas mord|queue+rond pied+rond
+sabrefauve2|t|D|cligne griffe griffe|bond .5 bond@1.3 happe+arc5
+mamolaine2|b|F|ruee corne+lob3|masse+mur .2 leve+rang
+griffaresse2|c|P|ciseau+nappe3 griffe|griffe+flot griffe+flot .3 tete
+cornelaine2|h|S|leve+flot corne+nappe3|ruee+reste3 .2 ruee
+domecuir2|n|D|boule .2 queue+gerbe10|pilon+rond mord+orbe2
+titanud2|n|S|happe queue+gerbe10|contour .3 mord+flot mord+flot
+millarmure2|h|F|glisse .2 queue+salve5|mord+arc3 mord+arc3 ruee
+libellame2|c|D|passe+orbe passe+orbe|stop .5 happe+arc7
+anomalure2|b|P|griffe+flot ciseau|ruee+nappe3 aspire mord
+cuirassandre2|s|R|aspire .4 mord+rond2|queue recul+orbe3 mord
+scieronde2|c|D|passe queue+gerbe10 passe|mord+boucle .3 mord
+cinquil2|t|G|cligne mord+orbe2|ouvre+etau .2 happe
+grandvoile2|t|D|cligne tete .3 tete|survole aile+orbe3
+trompecrete2|c|R|cri+gerbe10 queue|corne+arc5 recul cri+arc7
+faucheplume2|s|M|griffe+pas griffe+pas ciseau|queue+demi .3 griffe
+tricornac2|n|S|ruee+arc5 ruee+arc5|leve+croix .2 corne corne
+massegrume2|b|P|pilon+rond2 queue|mord .2 volte pilon+rang3
+voilepine2|t|H|cligne mord griffe+lob3|queue+demi recul happe
+longecol2|c|R|queue+anneau queue+anneau|tete+pas .3 tete+pas masse
+tarasque2|l|M|dard+nappe3 dard griffe|mord .3 masse+rond2
+betedugevaudan2|v|Z|griffe bond griffe+arc5|recul+salve .2 cligne mord
+drac2|b|F|ruee volte ruade+salve5|pied+rond pied+rond mord
+cocatrix2|v|D|aile+gerbe8 mord mord|pilon+arc7 survole
+vouivre2|l|P|mord+flot .3 mord+flot|happe+nappe3 queue+orbe2
+dahu2|v|F|corne+arc5 ruee|bond ruade+rond
+loucarcolh2|c|P|mord+rang .3 mord+rang|aspire masse+rond2
+gargouille2|b|P|poing+salve griffe+salve|stop .3 bond+rond2 poing
+basilic2|h|S|mord+flot recul mord+flot|queue+reste4 .2 griffe
+lavelue2|c|R|queue+gerbe14 .2 queue+gerbe14|ruee+demi masse
+tatzelwurm2|s|R|plonge happe+arc5|mord .4 mord+rond
+loupgarou2|b|H|ciseau+arc5 recul ciseau|griffe griffe+demi .3 happe
+yeti2|n|S|poing+pas poing+pas bond|griffe+salve .2 ruee ciseau
+kraken2|c|D|tete+orbe3 vrille|cri+gerbe12 aspire masse+rond
+griffon2|h|S|griffe+pas survole griffe+pas|ruee .2 aile+gerbe10
+chimere2|c|R|mord+flot dard+nappe3|griffe .3 cri+anneau queue
+manticore2|v|D|dard+arc5 recul dard+arc5|survole griffe griffe
+hydre2|p|P|mord+nappe2 mord mord+nappe2|tete+lob5 .3 queue
+cerbere2|s|R|cligne mord .3 mord|griffe+orbe2 ruee+croix
+nue2|b|H|ruee+pas griffe griffe|cri+rond2 .2 queue
+tsuchigumo2|p|S|mord+rang .3 mord+rang|bond+rond recul+lob4
+ammit2|n|F|griffe+arc3 mord+arc3|ruade+pluie6 .2 happe
+wolpertinger2|v|Z|bond corne+arc3|cote cote bond+gerbe6
+cusith2|t|H|cligne griffe .2 mord+orbe2|cri+rond ruee
+racinelle2|b|P|poing+flot poing|bond+nappe2 .3 cri
+citrouillard2|s|D|bond+orbe2 recul|vrille+gerbe10 .3 masse
+follette2|v|S|ruee+flot cligne ruee+flot|secoue+pluie5 cote+arc3
+`);
+/* les vétérans en savent un de plus que les leurs */
+Object.assign(GESTES_V,{groinfouge:'feinte ruee leve leve@1.3',dahu:'corne volte ruade ruade',coqardent:'mord@1.4 mord@1.4 survole mord aile+arc7#plume',crapoduc:'stop .4 bond bond happe',oursepine:'griffe revers griffe@1.3 masse+rond2#plante',corvinuit:'cligne passe .3 cligne happe',sabrefauve:'feinte griffe revers cligne happe',tricornac:'corne@1.2 corne@1.2 leve .3 ruee+arc7#pierre',gorgeronce:'mord .4 mord@1.3 queue queue@1.2+rond#plante',yeti:'stop .6 poing poing@1.3 survole masse+rond2#glace',ferrugon:'masse .3 masse@1.2 corne ruee',cerbere:'mord@1.4 mord@1.4 .4 mord@1.5 ruee+nappe3#feu',basaltor:'pied pied@1.2 pied@1.4 masse+rond2#roche tete+rang3#roche',zephyrion:'contour mord queue contour happe+gerbe10#vent',kraken:'aspire tete .3 tete@1.3+rond#tentacule vrille+gerbe12#encre',trigueule:'mord mord@1.3 griffe revers queue+rond2#roche'});
 </script>
 <script>
 /* ===== Comment chaque arme se manie ===== */
