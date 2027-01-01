@@ -300,6 +300,11 @@ kbd{display:none;font:700 19px/1 "Handjet",ui-monospace,monospace;min-width:30px
 #touches{display:none;position:absolute;left:max(18px,env(safe-area-inset-left));bottom:18px;grid-template-columns:repeat(3,36px);gap:4px;pointer-events:none;opacity:.88}#touches kbd{display:block;width:36px;height:36px;line-height:24px;transition:transform .1s var(--doux)}#touches kbd:first-child{grid-column:2}#touches kbd:nth-child(2){grid-column:1}#touches kbd.on{transform:translateY(3px) scale(.94)}
 .clavier #touches{display:grid}.clavier :is(#base,#bouton,#zone){display:none}.clavier #aide kbd{display:inline-block;vertical-align:middle;margin-left:6px}
 .clavier :is(#bRou,#bPar,#bArt,#bPot){bottom:46px}.clavier #bArt{bottom:51px}.clavier #bPot{bottom:55px}.clavier .act kbd{display:block;position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);z-index:2}.clavier :is(#bAtk,#bAtk.on){right:24px;bottom:42px}.clavier #bRou{right:146px}.clavier #bPar{right:232px}.clavier #bArt{right:320px}.clavier #bPot{right:396px}.clavier.bas .act{transform-origin:bottom}
+/* à la manette : mêmes commandes, boutons ronds ; un cadre vif entoure ce qu'on vise */
+.manette #touches{display:none}.manette kbd{min-width:32px;padding:0 3px}.manette kbd canvas{width:14px!important;height:14px!important;display:block;margin:3px auto 0!important;image-rendering:pixelated;background:none!important;box-shadow:none!important;border:0!important}.manette header kbd{display:inline-block;height:30px;vertical-align:middle}.manette header .petit kbd{margin-left:8px}.aidep{display:flex;gap:4px}
+@media(max-height:500px),(max-width:500px){.manette #tactile{transform:scale(.72);transform-origin:100% 100%}}
+.manette :is(#appel,#sol) kbd{display:inline-block;margin-left:8px;vertical-align:middle;font-size:17px;height:30px}
+.manette .vise{outline:4px solid #fff3c0!important;outline-offset:2px;box-shadow:0 0 0 8px #d8632c!important;z-index:2;position:relative}.manette .liste .rgs .vise{outline-offset:0}
 </style>
 <div id="attente"><b>Balafre</b><div><i></i></div><span id="quoi">On sculpte le village</span></div>
 </div>
@@ -3999,7 +4004,7 @@ function majArmes(h,dt){for(const k of['hate','force'])if(h[k]>0)h[k]-=dt;if(h.t
 /* ===== 5. Son : cris, bruitages et orchestre, tout est synthétisé ===== */
 const OPT={mus:true,son:true,vib:true,flash:!matchMedia('(prefers-reduced-motion:reduce)').matches};
 let AC=null,gMus,gSon,gRev,BR,pistes=null,ambiance='calme',nMus=[];
-let vibT=0;const vibre=p=>{const n=performance.now();if(typeof p==='number'&&p<40&&n-vibT<140)return;vibT=n;if(OPT.vib)try{navigator.vibrate?.(p)}catch(e){}};
+let vibT=0;const vibre=p=>{const n=performance.now();if(typeof p==='number'&&p<40&&n-vibT<140)return;vibT=n;if(OPT.vib&&typeof entree!=='undefined'&&entree==='manette'){vibrerManette(p);return}if(OPT.vib)try{navigator.vibrate?.(p)}catch(e){}};
 function bruitBlanc(c,s){const b=c.createBuffer(1,c.sampleRate*s,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
 function salle(c,s,k){const b=c.createBuffer(2,c.sampleRate*s,c.sampleRate);for(let j=0;j<2;j++){const d=b.getChannelData(j);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,k)}const v=c.createConvolver();v.buffer=b;return v}
 function initSon(){
@@ -5345,7 +5350,7 @@ function tic(dt){
   for(let i=NB.length-1;i>=0;i--)if((NB[i].t+=d)>.95)NB.splice(i,1);
   if(G.lieu==='village'){if(Math.random()<dt*14)part(FEU[0]+(Math.random()-.5)*12,FEU[1]+(Math.random()-.5)*8,16,{vz:30+Math.random()*30,vx:(Math.random()-.5)*14,l:.9,c:Math.random()<.5?'#ffd060':'#ff8a3c',s:1,g:-8});if(villageA()>=1){if(Math.random()<dt*4)part(-136,-120,92,{vz:16,vx:7,l:2.2,c:'#c8d0c8',s:2,f:5,g:-3});if(Math.sin(G.t*9.42)>.97&&Math.random()<.4)gerbe(-106,-94,16,3,['#ffd060','#fff0a0'],60)}}
   G.secousse=Math.max(0,G.secousse-dt*22);flashMonstre-=dt;if(G.eclat)G.eclat.t+=dt}
-function boucle(t){const brut=t-avant,dt=Math.min(.05,brut/1000||0);avant=t;
+function boucle(t){const brut=t-avant,dt=Math.min(.05,brut/1000||0);avant=t;if(typeof lireManette==='function'&&padVu)lireManette(dt);
   if(['jeu','titre','fin','pause','page','pret'].includes(mode)&&G&&solCv){
     if(mode==='jeu'&&brut<200){moy+=(brut-moy)*.03;mesure++;if(mesure>90&&moy>23&&(qualite>1||qLum>0||qDec>0)){if(qDec===2)qDec=1;else if(qualite===3||qLum===0)qualite--;else if(qLum===2)qLum=1;else if(qualite===2)qualite--;else if(qDec)qDec=0;else qLum=0;qualite=Math.max(1,qualite);R.taille(W,H,qualite);mesure=0;moy=16}} // téléphone à la peine : on allège le calcul, pas le dessin
     if(mode==='jeu'||mode==='titre'||mode==='pause'&&avecMoi())tic(dt);if(mode!=='pause'&&mode!=='page'||mode==='pause'&&avecMoi()){camera(dt);dessiner()}if(mode==='jeu'){majHud();if(conseilT>0&&(conseilT-=dt)<=0)conseil('')}}
@@ -5364,13 +5369,15 @@ demarrer().then(()=>{brancherNuage();brancherCoop()});
 <script>
 /* ===== Au clavier =====
    Sur ordinateur, les touches remplacent le joystick et les boutons tactiles. Un doigt sur l'écran les fait revenir. */
-const NOM_TOUCHE={KeyW:'Z',KeyA:'Q',KeyS:'S',KeyD:'D',KeyJ:'J',KeyK:'K',KeyL:'L',KeyE:'E'},TOUCHE_DE={atk:'KeyJ',rou:'Space',par:'KeyK',art:'KeyL',pot:'KeyE'};let auClavier=false;
+const NOM_TOUCHE={KeyW:'Z',KeyA:'Q',KeyS:'S',KeyD:'D',KeyJ:'J',KeyK:'K',KeyL:'L',KeyE:'E'},TOUCHE_DE={atk:'KeyJ',rou:'Space',par:'KeyK',art:'KeyL',pot:'KeyE'};let auClavier=false,padT=-9999;
 if(!/^fr/i.test(navigator.language||'fr'))Object.assign(NOM_TOUCHE,{KeyW:'W',KeyA:'A'});
 const lettre=c=>c==='Space'?'Espace':NOM_TOUCHE[c]||c;
 /* les vraies lettres du clavier branché, quand le navigateur les donne */
 function ecrireTouches(){for(const k of document.querySelectorAll('kbd[data-c]'))k.textContent=lettre(k.dataset.c);const d=['KeyW','KeyA','KeyS','KeyD'].map(lettre).join('');$('clavier').textContent=`Se déplacer : ${d} ou les flèches. Pause, ou fermer un menu : Échap.`}
 navigator.keyboard?.getLayoutMap?.().then(m=>{for(const c in NOM_TOUCHE){const v=m.get(c);if(v&&v.length===1)NOM_TOUCHE[c]=v.toUpperCase()}ecrireTouches()}).catch(()=>{});
-function modeClavier(v){if(auClavier===v)return;auClavier=v;stage.classList.toggle('clavier',v);$('clavier').hidden=!v}
+/* trois façons de jouer : le doigt, le clavier, la manette ; la dernière utilisée décide de l'affichage */
+let entree='doigt';function modeEntree(e){if(entree===e)return;entree=e;auClavier=e==='clavier';stage.classList.toggle('clavier',e!=='doigt');stage.classList.toggle('manette',e==='manette');if(e!=='manette')ecrireTouches();else ecrireManette();$('clavier').hidden=e==='doigt'}
+const modeClavier=v=>{if(v&&performance.now()-padT<600)return;modeEntree(v?'clavier':'doigt')};
 for(const b of document.querySelectorAll('.act')){const k=document.createElement('kbd');k.dataset.c=TOUCHE_DE[b.dataset.a];b.append(k)}
 ecrireTouches();modeClavier(matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches);$('clavier').hidden=!auClavier;
 /* la touche s'enfonce à l'écran en même temps que sous le doigt */
@@ -5380,7 +5387,74 @@ addEventListener('keyup',e=>capDe(e.code)?.classList.remove('on'));
 addEventListener('blur',()=>{for(const k of document.querySelectorAll('#touches .on,.act.on'))k.classList.remove('on');if(!G)return;const I=G.chasseurs[0].in;for(const k in cla)delete cla[k];I.mx=I.my=0;I.atk=I.par=false});
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')modeClavier(false)},true);
 /* les conseils parlent de ce que le joueur a sous la main */
-const motsDe=t=>!auClavier||!t?t:t.replace('Pousse le pouce gauche :',`Appuie sur ${['KeyW','KeyA','KeyS','KeyD'].map(lettre).join(', ')} ou les flèches\u00a0:`).replace('ou touche ','ou clique sur ').replace(/\bTouche /g,'Clique sur ').replace('Frapper : un appui bref',`Frapper (${lettre('KeyJ')}) : un appui bref`).replace('Maintiens Frapper',`Maintiens Frapper (${lettre('KeyJ')})`).replace('appuie sur Frapper',`appuie sur Frapper (${lettre('KeyJ')})`);
+const motsDe=t=>entree==='manette'?motsManette(t):!auClavier||!t?t:t.replace('Pousse le pouce gauche :',`Appuie sur ${['KeyW','KeyA','KeyS','KeyD'].map(lettre).join(', ')} ou les flèches\u00a0:`).replace('ou touche ','ou clique sur ').replace(/\bTouche /g,'Clique sur ').replace('Frapper : un appui bref',`Frapper (${lettre('KeyJ')}) : un appui bref`).replace('Maintiens Frapper',`Maintiens Frapper (${lettre('KeyJ')})`).replace('appuie sur Frapper',`appuie sur Frapper (${lettre('KeyJ')})`);
+</script>
+<script>
+/* ===== À la manette =====
+   Stick ou croix pour bouger, les boutons du pouce pour se battre, et tous les menus sans lâcher la manette. */
+const PAD={atk:[2],rou:[0],par:[5,7],art:[3],pot:[1]},PADS={
+  xbox:['A','B','X','Y','LB','RB','LT','RT','Vue','Menu'],
+  sony:['✕','○','□','△','L1','R1','L2','R2','Create','Options'],
+  nintendo:['B','A','Y','X','L','R','ZL','ZR','−','+']};
+let padI=-1,padG='xbox',padAv=[],padMv=false,padRep=0,padDir='',padVise=null,padCle='',padN=0;
+/* chez Nintendo, on valide à droite et on revient en bas */
+const OUI=()=>padG==='nintendo'?1:0,NON=()=>padG==='nintendo'?0:1;
+const nomPad=i=>PADS[padG][i],genrePad=id=>/playstation|dualshock|dualsense|054c|sony|^wireless controller/i.test(id)?'sony':/nintendo|switch|057e|joy-?con|pro controller/i.test(id)?'nintendo':'xbox';
+/* les symboles de boutons, dessinés : la police du jeu ne les a pas */
+const FORMES_P={'✕':['x.....x','.x...x.','..x.x..','...x...','..x.x..','.x...x.','x.....x'],'○':['..xxx..','.x...x.','x.....x','x.....x','x.....x','.x...x.','..xxx..'],'□':['xxxxxxx','x.....x','x.....x','x.....x','x.....x','x.....x','xxxxxxx'],'△':['...x...','...x...','..x.x..','..x.x..','.x...x.','.x...x.','xxxxxxx']},TEINTE_P={xbox:{A:'#2f8a3c',B:'#b8322c',X:'#2c62b4',Y:'#a87410'},sony:{'✕':'#3c62b4','○':'#b83240','□':'#a84c8c','△':'#1f8a6c'},nintendo:{}};
+function ecrirePad(k,i){const n=nomPad(i),F=FORMES_P[n];k.replaceChildren();k.style.color=TEINTE_P[padG][n]||'';if(!F){k.textContent=n;return}const c=document.createElement('canvas');c.width=c.height=7;const g=c.getContext('2d');g.fillStyle=TEINTE_P.sony[n];F.forEach((l,y)=>[...l].forEach((q,x)=>{if(q==='x')g.fillRect(x,y,1,1)}));k.append(c)}
+function ecrireManette(){for(const k of document.querySelectorAll('kbd[data-c]')){const a=Object.keys(TOUCHE_DE).find(a=>TOUCHE_DE[a]===k.dataset.c);if(a)ecrirePad(k,PAD[a][0])}for(const k of document.querySelectorAll('kbd[data-p]'))ecrirePad(k,+k.dataset.p);
+  $('clavier').textContent=`Se déplacer : stick gauche ou croix. Menus du village : ${nomPad(4)}. Pause : ${nomPad(9)}. Dans un menu : ${nomPad(OUI())} valide, ${nomPad(NON())} ferme, ${nomPad(4)} et ${nomPad(5)} changent de page, ${nomPad(6)} et ${nomPad(7)} changent de rang, le stick droit fait défiler.`}
+const motsManette=t=>!t?t:t.replace('Pousse le pouce gauche','Pousse le stick gauche').replace('ou touche Quêtes',`ou appuie sur ${nomPad(4)}`).replace('Touche Armes.',`${nomPad(4)}, puis Armes.`).replace('Frapper : un appui bref',`Frapper (${nomPad(2)}) : un appui bref`).replace('Maintiens Frapper',`Maintiens Frapper (${nomPad(2)})`).replace('appuie sur Frapper',`appuie sur Frapper (${nomPad(2)})`);
+for(const[q,i]of[['#appel .gros',3],['#appel .petit',8],['#sol .petit',8]]){const b=document.querySelector(q),k=document.createElement('kbd');k.dataset.p=i;b.append(k)}
+/* --- se déplacer dans un écran : on vise le bouton le plus proche dans la direction poussée --- */
+const ecranPad=()=>[$('aide'),$('lecon'),$('pause'),$('fin')].find(e=>!e.hidden)||(mode==='page'?el.page:mode==='titre'?$('titre'):null);
+const visables=E=>[...E.querySelectorAll('button,a[href]')].filter(b=>!b.disabled&&!b.hidden&&b.getClientRects().length);
+const clePad=b=>b.closest('.rgs,.liste,header,.fiche,.plats,.tete,.rang')?.className+'|'+b.textContent.trim();
+function viser(b,doux){if(padVise===b)return;padVise?.classList.remove('vise');padVise=b;if(!b)return;padCle=clePad(b);padN=visables(ecranPad()).indexOf(b);b.classList.add('vise');b.focus({preventScroll:true});const Z=b.closest('.fiche,.liste,.plats,.panneau,.ecran');if(Z){const r=b.getBoundingClientRect(),z=Z.getBoundingClientRect(),k=tourne?[r.left-z.left,r.right-z.right]:[r.top-z.top,r.bottom-z.bottom],m=b.closest('.liste')&&Z.querySelector('.rgs')?100:16;if(tourne){if(r.right>z.right-m)Z.scrollTop-=r.right-z.right+m;else if(r.left<z.left+16)Z.scrollTop+=z.left+16-r.left}else if(k[0]<m&&!b.closest('.rgs'))Z.scrollTop+=k[0]-m;else if(k[1]>-16)Z.scrollTop+=k[1]+16}if(!doux)son('clic')}
+/* quand une page se redessine, on retrouve le même bouton, ou son voisin */
+function garderVise(E){if(padVise&&padVise.isConnected&&E.contains(padVise)&&padVise.getClientRects().length)return;const L=visables(E);padVise=null;if(!L.length)return;const b=L.find(b=>clePad(b)===padCle)||(E===padEcran&&L[clamp(padN,0,L.length-1)])||E.querySelector('.liste [aria-current=true]')||L.find(b=>b.matches('.gros'))||L[0];viser(b,1)}
+let padEcran=null;
+function pousser(E,dx,dy){if(tourne)[dx,dy]=[-dy,dx];if(!padVise)return garderVise(E);const r=padVise.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;let m=null,ms=1e9;for(const b of visables(E)){if(b===padVise)continue;const q=b.getBoundingClientRect(),cx=clamp(x,q.left,q.right),cy=clamp(y,q.top,q.bottom),ex=q.left+q.width/2-x,ey=q.top+q.height/2-y,av=dx?dx*ex:dy*ey;if(av<6)continue;const bord=dx?(dx>0?q.left-r.right:r.left-q.right):(dy>0?q.top-r.bottom:r.top-q.bottom),cote=dx?Math.abs(cy-y):Math.abs(cx-x);if(bord<-Math.min(dx?r.width:r.height,dx?q.width:q.height)*.6)continue;const s=Math.max(0,bord)+cote*2.4+av*.05+(dx&&cote>2?260:0)+(bord<-6?120:0);if(s<ms){ms=s;m=b}}
+  const F=E.querySelector('.fiche')||E.querySelector('.panneau'),loin=dy&&!tourne&&F&&F.contains(padVise)&&(!m||ms>F.clientHeight*.8);if(loin&&(dy>0?F.scrollTop+F.clientHeight<F.scrollHeight-4:F.scrollTop>4)){F.scrollTop+=dy*90;return}if(m)viser(m);else if(F&&dy&&!F.contains(padVise))return}
+/* choisir une proie mène droit au bouton de départ */
+const clicPad=b=>{if(!b)return;padCle=clePad(b);const proie_=mode==='page'&&pageDe==='quetes'&&b.closest('.liste')&&!b.closest('.rgs');b.click();if(proie_){const g=el.page.querySelector('.fiche .gros');if(g){padVise=null;viser(g,1)}}};
+/* les pages rappellent leurs raccourcis */
+function aidePage(E){const H=E.querySelector('header');if(!H||H.querySelector('.aidep'))return;const f=H.querySelector('.petit'),d=document.createElement('span'),k=i=>{const q=document.createElement('kbd');ecrirePad(q,i);return q};d.className='aidep';d.append(k(4),k(5));f.before(d);f.append(k(NON()))}
+const ordrePages=()=>[...el.raccourcis.children].filter(b=>!b.hidden).map(b=>b.dataset.p);
+function tournerPage(s){const L=ordrePages(),i=L.indexOf(pageDe==='paliers'?choix.retour||'forge':pageDe),n=L[(i+s+L.length)%L.length];padCle='';padVise=null;if(n){pageDe=n;son('papier');dessinerPage()}}
+function tournerRang(s){const R_=el.page.querySelector('.rgs');if(!R_)return;const L=[...R_.children],i=L.findIndex(b=>b.getAttribute('aria-pressed')==='true'),b=L[i+s];if(b){padVise=null;padCle='';b.click()}}
+/* --- lecture, une fois par image --- */
+let padVu=false,padDit=false;
+function lireManette(dt){let P=null;try{const L=navigator.getGamepads?.()||[];P=L[padI]?.connected?L[padI]:null;if(!P)for(const p of L)if(p?.connected){P=p;break}}catch(e){padVu=false;return}
+  if(!P){if(padI>=0){padI=-1;padLacher();padVise?.classList.remove('vise');padVise=null;if(entree==='manette'){modeEntree(matchMedia('(pointer:coarse)').matches?'doigt':'clavier');if(mode==='jeu'&&G.lieu!=='village'&&!avecMoi())mettrePause()}}return}
+  if(padI!==P.index){padI=P.index;padG=genrePad(P.id);padAv=P.buttons.map(()=>true);if(entree==='manette')ecrireManette()}
+  const B=P.buttons.map(b=>b.pressed||b.value>.45),neuf=i=>B[i]&&!padAv[i],fini_=i=>!B[i]&&padAv[i];let ax=P.axes[0]||0,ay=P.axes[1]||0,n=Math.hypot(ax,ay);const MORT=.24;if(n<MORT)ax=ay=0;else{const k=Math.min(1,(n-MORT)/(.92-MORT))/n;ax*=k;ay*=k}const cx=(B[15]?1:0)-(B[14]?1:0),cy=(B[13]?1:0)-(B[12]?1:0);if(cx||cy){const k=Math.hypot(cx,cy);ax=cx/k;ay=cy/k}
+  const bouge=ax||ay,presse=B.some((b,i)=>b&&!padAv[i]);if(bouge||presse){padT=performance.now();if(entree!=='manette')modeEntree('manette')}
+  if(presse)passerScene();
+  const E=ecranPad(),I=G?.chasseurs?.[0]?.in;
+  if(mode==='jeu'&&!E&&I){padEcran=null;if(!padDit&&entree==='manette'&&G.lieu==='village'&&el.conseil.hidden){padDit=true;conseil(`Manette reconnue : ${nomPad(4)} ouvre les menus.`,6)}if(padVise){padVise.classList.remove('vise');padVise.blur?.();padVise=null}if(bouge||padMv){I.mx=ax;I.my=ay;padMv=!!bouge}
+    const ap=!$('appel').hidden,vil=G.lieu==='village',pres=vil&&presPoint(G.chasseurs[0]);
+    if(neuf(9)){mettrePause()}
+    else if(vil&&(neuf(4)||neuf(8)))ouvrir(ordrePages()[0]||'quetes');
+    else if(ap&&neuf(3))document.querySelector('#appel .gros:not([hidden])')?.click();else if(ap&&neuf(8))document.querySelector('#appel .petit').click();
+    else if(!el.sol.hidden){if(neuf(8))document.querySelector('#sol .petit').click()}
+    else for(const k in PAD)for(const i of PAD[k]){const a=k==='rou'&&pres?'atk':k;if(neuf(i)){padTenu[i]=a;appui(a);boutonDe(a)?.classList.add('on')}}
+    for(const i in padTenu)if(fini_(+i)){const a=padTenu[i];delete padTenu[i];if(!Object.values(padTenu).includes(a)){lache(a);boutonDe(a)?.classList.remove('on')}}}
+  else{if(padMv||Object.keys(padTenu).length)padLacher();if(E&&entree==='manette'){if(E!==padEcran){padCle='';padVise?.classList.remove('vise');padVise=null}if(mode==='page'&&E===el.page)aidePage(E);garderVise(E);padEcran=E;
+      const d=Math.abs(ax)>Math.abs(ay)?(ax>.5?'1,0':ax<-.5?'-1,0':''):ay>.5?'0,1':ay<-.5?'0,-1':'',t=performance.now();if(d&&(d!==padDir||t>padRep)){padRep=t+(d!==padDir?340:120);pousser(E,...d.split(',').map(Number))}padDir=d;
+      const ry=P.axes[3]||0;if(Math.abs(ry)>.25){const F=E.querySelector('.fiche,.plats,.panneau')||E;F.scrollTop+=ry*dt*620}
+      if(neuf(OUI()))clicPad(padVise);else if(neuf(NON())){if(E===$('aide'))$('ferAide').click();else if(mode==='page')(E.querySelector('header .petit')||{click:fermer}).click();else if(mode==='pause')$('reprendre').click()}else if(neuf(9)){if(mode==='pause')$('reprendre').click();else if(mode==='page')fermer();else if(mode==='titre'||E===$('lecon'))clicPad(E.querySelector('.gros'))}
+      else if(mode==='page'){if(neuf(4))tournerPage(-1);else if(neuf(5))tournerPage(1);else if(neuf(6))tournerRang(-1);else if(neuf(7))tournerRang(1)}}}
+  padAv=B}
+const padTenu={},boutonDe=a=>document.querySelector(`.act[data-a=${a}]`);
+function padLacher(){for(const i in padTenu){lache(padTenu[i]);boutonDe(padTenu[i])?.classList.remove('on');delete padTenu[i]}const I=G?.chasseurs?.[0]?.in;if(I&&padMv)I.mx=I.my=0;padMv=false}
+/* la manette vibre quand le téléphone vibrerait */
+function vibrerManette(p){if(entree!=='manette'||padI<0)return;try{const g=navigator.getGamepads()[padI],L=Array.isArray(p)?p:[p],d=Math.min(400,L.reduce((a,b)=>a+b,0)),f=clamp(Math.max(...L)/90,.15,1);g?.vibrationActuator?.playEffect?.('dual-rumble',{duration:d,strongMagnitude:f*.8,weakMagnitude:f})?.catch?.(()=>{})}catch(e){}}
+addEventListener('gamepadconnected',()=>{padVu=true});addEventListener('gamepaddisconnected',()=>{padVu=true});
+try{padVu=[...(navigator.getGamepads?.()||[])].some(Boolean)}catch(e){}
+/* le son ne s'éveille qu'à un vrai geste : le premier doigt, clic ou touche suffit */
+for(const t of['pointerdown','keydown'])addEventListener(t,()=>{if(AC?.state==='suspended'&&mode!=='pause')AC.resume?.()},true);
 </script>
 </body>
 </html>
