@@ -119,6 +119,7 @@ button:focus-visible{outline:3px solid var(--eau);outline-offset:2px}
 <div id="tactile" hidden>
   <div id="zone"></div>
   <div id="base"></div><div id="bouton"></div>
+  <div id="touches" aria-hidden="true"><kbd data-c="KeyW" data-d="0,-1"></kbd><kbd data-c="KeyA" data-d="-1,0"></kbd><kbd data-c="KeyS" data-d="0,1"></kbd><kbd data-c="KeyD" data-d="1,0"></kbd></div>
   <button class="act" id="bArt" data-a="art"><span>Ardeur</span></button>
   <button class="act" id="bPot" data-a="pot"><span id="nPot">6</span></button>
   <button class="act" id="bPar" data-a="par"><span id="lPar">Parer</span></button>
@@ -218,11 +219,11 @@ button:focus-visible{outline:3px solid var(--eau);outline-offset:2px}
 <div id="aide" class="voile" hidden><div class="panneau">
   <div class="tete"><h2>Commandes</h2><button class="gros" id="ferAide">Compris</button></div>
   <dl>
-    <div><dt>Frapper</dt><dd>Appui bref : coup simple. Maintiens pour charger, relâche au 3e éclat. Chaque arme a ses gestes, expliqués dans Armes.</dd></div>
-    <div><dt>Rouler</dt><dd>Au tout dernier moment : le temps ralentit et ta frappe suivante gagne 20&nbsp;%.</dd></div>
-    <div><dt>Parer</dt><dd>Juste avant l'impact : tu repousses le coup, et Frapper lance aussitôt une riposte.</dd></div>
-    <div><dt>Ardeur</dt><dd>La jauge bleue monte quand tu touches, esquives ou pares. Pleine, elle libère un coup énorme.</dd></div>
-    <div><dt>Potion</dt><dd>Il faut le temps de boire. Un coup reçu te la fait lâcher.</dd></div>
+    <div><dt>Frapper <kbd data-c="KeyJ"></kbd></dt><dd>Appui bref : coup simple. Maintiens pour charger, relâche au 3e éclat. Chaque arme a ses gestes, expliqués dans Armes.</dd></div>
+    <div><dt>Rouler <kbd data-c="Space"></kbd></dt><dd>Au tout dernier moment : le temps ralentit et ta frappe suivante gagne 20&nbsp;%.</dd></div>
+    <div><dt>Parer <kbd data-c="KeyK"></kbd></dt><dd>Juste avant l'impact : tu repousses le coup, et Frapper lance aussitôt une riposte.</dd></div>
+    <div><dt>Ardeur <kbd data-c="KeyL"></kbd></dt><dd>La jauge bleue monte quand tu touches, esquives ou pares. Pleine, elle libère un coup énorme.</dd></div>
+    <div><dt>Potion <kbd data-c="KeyE"></kbd></dt><dd>Il faut le temps de boire. Un coup reçu te la fait lâcher.</dd></div>
     <div><dt>Village</dt><dd>Approche-toi d'un habitant et appuie sur Frapper, ou passe par les boutons du haut.</dd></div>
   </dl>
   <p id="clavier" style="font-size:20px;color:#b9c3b0">Au clavier : ZQSD ou flèches, J frapper, Espace rouler, K parer, L ardeur, E potion, Échap pause.</p>
@@ -293,6 +294,12 @@ button:focus-visible{outline:3px solid var(--eau);outline-offset:2px}
 #raccourcis button{border:6px solid;border-image:var(--f-bordb) 6/6px stretch;background:var(--f-tag);padding:1px 8px 2px;color:#f6e6c4;image-rendering:pixelated}#raccourcis button.neuf{background:var(--f-laiton);border-image-source:var(--f-bordl);color:#25140a;text-shadow:none}
 #conseil{border:6px solid;border-image:var(--f-bordb) 6/6px stretch;background:var(--f-tag) padding-box;padding:2px 12px 4px;color:#f8ecd0;image-rendering:pixelated}#conseil .pas i{background:#1c0f08;box-shadow:0 0 0 2px #0e0806}
 #appel,#sol{border-width:8px;border-image-width:8px;padding:2px 6px}#equipe i{box-shadow:0 0 0 2px #4c545d,0 0 0 3px #0b0d10}
+
+/* au clavier : des touches d'ivoire à la place du joystick, les commandes sur une rangée */
+kbd{display:none;font:700 19px/1 "Handjet",ui-monospace,monospace;min-width:30px;height:32px;padding:0 5px;line-height:20px;text-align:center;color:#2a1a10;background:var(--h-touche) padding-box;border:6px solid;border-image:var(--h-toucheb) 6/6px stretch;box-sizing:border-box;image-rendering:pixelated;white-space:nowrap;text-shadow:none}
+#touches{display:none;position:absolute;left:max(18px,env(safe-area-inset-left));bottom:18px;grid-template-columns:repeat(3,36px);gap:4px;pointer-events:none;opacity:.88}#touches kbd{display:block;width:36px;height:36px;line-height:24px;transition:transform .1s var(--doux)}#touches kbd:first-child{grid-column:2}#touches kbd:nth-child(2){grid-column:1}#touches kbd.on{transform:translateY(3px) scale(.94)}
+.clavier #touches{display:grid}.clavier :is(#base,#bouton,#zone){display:none}.clavier #aide kbd{display:inline-block;vertical-align:middle;margin-left:6px}
+.clavier :is(#bRou,#bPar,#bArt,#bPot){bottom:46px}.clavier #bArt{bottom:51px}.clavier #bPot{bottom:55px}.clavier .act kbd{display:block;position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);z-index:2}.clavier :is(#bAtk,#bAtk.on){right:24px;bottom:42px}.clavier #bRou{right:146px}.clavier #bPar{right:232px}.clavier #bArt{right:320px}.clavier #bPot{right:396px}.clavier.bas .act{transform-origin:bottom}
 </style>
 <div id="attente"><b>Balafre</b><div><i></i></div><span id="quoi">On sculpte le village</span></div>
 </div>
@@ -4314,7 +4321,7 @@ function vignette(cle,d,cv){const w=128,ht=96;cv.width=w;cv.height=ht;const g=cv
   if(d.x){const x=26,y=26;for(let i=-7;i<=7;i++)for(const s of[-1,1]){g.fillStyle='#0a0610';g.fillRect(x+i-1,y+i*s-1,4,4)}for(let i=-7;i<=7;i++)for(const s of[-1,1]){g.fillStyle='#f0815a';g.fillRect(x+i,y+i*s,2,2)}}}
 /* avec les doubles lames, la longue danse remplace le 3e éclat */
 const motArme=t=>P_.typ!=='lames'?t:t.replace('Maintiens Frapper jusqu’au 3e éclat, puis relâche.','Maintiens Frapper plus d’une seconde, puis relâche.').replace('Un coup au 3e éclat fait éclater','La fin d’une longue danse fait éclater');
-function montrerLecon(cle,suite){const L=LECONS[cle],P=el.lecon.firstElementChild;const dep=!!MOD[ESP[cle].sculpt]?.obj;P.replaceChildren(elt(`<div class="tete"><h2>${L.t}</h2><button class="gros">À moi</button></div>`));const D=elt('<div class="leconsuite"></div>');for(const[t,d]of L.v){const f=elt('<figure><canvas></canvas><figcaption></figcaption></figure>');vignette(cle,d,f.firstElementChild);f.lastElementChild.textContent=motArme(t);D.append(f)}P.append(D);if(!dep)oublier(cle);montrer('lecon',1);son('lecon');P.querySelector('button').onclick=()=>{montrer('lecon',0);son('clic');suite()}}
+function montrerLecon(cle,suite){const L=LECONS[cle],P=el.lecon.firstElementChild;const dep=!!MOD[ESP[cle].sculpt]?.obj;P.replaceChildren(elt(`<div class="tete"><h2>${L.t}</h2><button class="gros">À moi</button></div>`));const D=elt('<div class="leconsuite"></div>');for(const[t,d]of L.v){const f=elt('<figure><canvas></canvas><figcaption></figcaption></figure>');vignette(cle,d,f.firstElementChild);f.lastElementChild.textContent=motsDe(motArme(t));D.append(f)}P.append(D);if(!dep)oublier(cle);montrer('lecon',1);son('lecon');P.querySelector('button').onclick=()=>{montrer('lecon',0);son('clic');suite()}}
 
 /* le verdict d'une pièce face à celle que tu portes, puis le détail des écarts */
 function verdict(pl,k){const c=comparer(pl,k);if(c.v==='mis')return'<span class="verdict mis">Portée</span>';return`<span class="verdict ${c.v}"><i></i>${c.mot}</span>${c.L.length?`<span class="ecarts">${c.L.map(([p,t])=>`<em class="${p?'p':'m'}">${t}</em>`).join('')}</span>`:''}`}
@@ -4664,7 +4671,7 @@ const boutJ=()=>tuile(9,10,P=>{['#4c545d','#7b8590'].forEach(()=>0);const L=[[0,
 function peindreTableau(){const v=(n,x)=>document.documentElement.style.setProperty('--'+n,x);
   v('h-atk',medaillon(54,{ep:5}));v('h-atkl',medaillon(54,{ep:5,metal:LAITON_M}));v('h-76',medaillon(38));v('h-66',medaillon(33));v('h-66a',medaillon(33,{metal:AZUR_M,cuir:['#082428','#0e3a40','#14545a','#1c6c70']}));v('h-58',medaillon(29,{riv:4}));v('h-vis',medaillon(30,{metal:LAITON_M,riv:4,nu:1,al:1,cuir:['#0e1a22','#142632','#1a3242','#224256']}));
   v('h-base',medaillon(58,{ep:3,nu:1,al:.34,riv:4,cuir:['#0a0806','#120d0a','#1a120d','#221812']}));v('h-pom',medaillon(26,{ep:3,metal:LAITON_M,riv:0,cuir:['#4a2c1a','#68402a','#845438','#a06c48']}));
-  v('h-jauge',cadre9(2,['#0b0d10','#8d98a4','#4c545d','#272c32']));v('h-bout',boutJ());v('h-crane',tuile(7,7,P=>{['.xxxxx.','xxxxxxx','x..x..x','x..x..x','xxx.xxx','.xxxxx.','.x.x.x.'].forEach((l,y)=>[...l].forEach((q,x)=>{if(q==='x')P(x,y,1,1,'#fff')}))}));v('h-cuir',cuirT('#33211a','#281812','#40291f',4));v('h-couture',tuile(18,18,P=>{P(0,0,18,18,'#0e0806');P(1,1,16,16,'#5a3c28');P(1,1,16,1,'#8a6242');P(1,1,1,16,'#8a6242');P(1,16,16,1,'#2a1810');P(16,1,1,16,'#2a1810');P(2,2,14,14,'#33211a');for(let i=3;i<15;i+=4){for(const k of[3,14]){P(i,k,2,1,'#b08a58');P(k,i,1,2,'#b08a58')}}}));
+  v('h-jauge',cadre9(2,['#0b0d10','#8d98a4','#4c545d','#272c32']));v('h-bout',boutJ());v('h-crane',tuile(7,7,P=>{['.xxxxx.','xxxxxxx','x..x..x','x..x..x','xxx.xxx','.xxxxx.','.x.x.x.'].forEach((l,y)=>[...l].forEach((q,x)=>{if(q==='x')P(x,y,1,1,'#fff')}))}));v('h-touche',tuile(16,16,(P,r)=>{P(0,0,16,16,'#ecdfc0');P(0,11,16,5,'#dccba2');for(let i=0;i<14;i++)P(r()*16,r()*16,1,1,r()<.5?'#e0d0aa':'#f8efd8')}));v('h-toucheb',tuile(10,10,P=>{P(0,0,10,10,'#1a100a');P(1,1,8,8,'#ecdfc0');P(1,1,8,1,'#fffaea');P(1,1,1,7,'#fffaea');P(1,7,8,2,'#a88c5c');P(8,1,1,7,'#cbb686');for(const[x,y]of[[0,0],[9,0],[0,9],[9,9]])P(x,y,1,1,'#1a100a')}));v('h-cuir',cuirT('#33211a','#281812','#40291f',4));v('h-couture',tuile(18,18,P=>{P(0,0,18,18,'#0e0806');P(1,1,16,16,'#5a3c28');P(1,1,16,1,'#8a6242');P(1,1,1,16,'#8a6242');P(1,16,16,1,'#2a1810');P(16,1,1,16,'#2a1810');P(2,2,14,14,'#33211a');for(let i=3;i<15;i+=4){for(const k of[3,14]){P(i,k,2,1,'#b08a58');P(k,i,1,2,'#b08a58')}}}));
   icone=function(b,n){b.querySelector('canvas')?.remove();const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');b.prepend(c);(DESSINS[b.dataset.a]||DESSINS.atk)(c,n)};for(const b of document.querySelectorAll('.act'))icone(b,b.dataset.a)}
 const DESSINS={
   atk:(c)=>{c.width=c.height=64;c.className='grand';if(!eq.arme[0])return;try{const g=c.getContext('2d');g.drawImage(R.photo([[eq.arme[0],poseVitrine(P_.typ)]],64,64,P_.typ==='grimoire'?1.9:1.4,0,P_.typ==='grimoire'?-12:-13,{}),0,0)}catch(e){}},
@@ -5190,7 +5197,7 @@ const montrer=(k,o)=>el[k].hidden=!o;
 let tenue=0;
 function annonce(t,fort){const n=performance.now();if(mode!=='jeu'||n<tenue&&!fort)return;tenue=fort?n+1900:0;const a=el.annonce;a.textContent=t;a.classList.remove('on');void a.offsetWidth;a.classList.add('on')}
 function fil(h){if(mode!=='jeu')return;if(el.fil.lastElementChild?.innerHTML===h)return;const d=document.createElement('div');d.innerHTML=h;el.fil.append(d);while(el.fil.children.length>4)el.fil.firstChild.remove();setTimeout(()=>d.remove(),4000)}
-function conseil(t,s=6){el.conseil.textContent=t;el.conseil.hidden=!t;conseilT=s}
+function conseil(t,s=6){if(typeof motsDe==='function')t=motsDe(t);el.conseil.textContent=t;el.conseil.hidden=!t;conseilT=s}
 const fondu=o=>el.noir.style.opacity=o?1:0;
 let infoVu='',chronoVu='';function majInfo(){const h=G.chasseurs[0],kI=h.potions+'|'+G.kos+'|'+G.sansKo;if(kI===infoVu)return;infoVu=kI;el.nPot.textContent=h.potions;el.bPot.classList.toggle('vide',!h.potions);[...document.querySelectorAll('#info .ko span')].forEach((s,i)=>s.classList.toggle('perdu',i<G.kos));document.querySelector('#info .ko').hidden=G.sansKo}
 const duree=t=>String(t/60|0).padStart(2,'0')+':'+String(t%60|0).padStart(2,'0');
@@ -5300,7 +5307,7 @@ function mettrePause(){if(mode!=='jeu'||G.fini)return;mode='pause';montrer('paus
 function reprendre(){mode='jeu';montrer('pause',0);montrer('tactile',1);AC?.resume?.();for(const k in cla)delete cla[k];Object.assign(G.chasseurs[0].in,{mx:0,my:0,atk:false,par:false})}
 $('go').onclick=()=>{initSon();son('clic');entrerVillage();musique('village')};$('menu').onclick=mettrePause;$('reprendre').onclick=()=>{reprendre();son('clic')};$('abandon').onclick=()=>{AC?.resume?.();expe=null;auVillage()};
 $('voirAide').onclick=()=>montrer('aide',1);$('aide2').onclick=()=>montrer('aide',1);$('ferAide').onclick=()=>montrer('aide',0);
-$('clavier').hidden=matchMedia('(pointer:coarse)').matches;
+
 $('plein').onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();return}await document.documentElement.requestFullscreen();await screen.orientation?.lock?.('landscape')}catch(e){if(!document.fullscreenElement)$('plein').textContent='Plein écran indisponible ici'}};
 const bascule=(id,k,f)=>{const b=$(id);const v=stock('o.'+k);if(v!==null&&v!==undefined)OPT[k]=v;b.setAttribute('aria-pressed',OPT[k]);b.onclick=()=>{OPT[k]=!OPT[k];b.setAttribute('aria-pressed',OPT[k]);stock('o.'+k,OPT[k]);f?.()}};
 bascule('oMus','mus',()=>{if(gMus)gMus.gain.value=OPT.mus?.95:0});bascule('oSon','son',()=>{if(gSon)gSon.gain.value=OPT.son?.68:0});bascule('oVib','vib');bascule('oFla','flash');bascule('oLum','lum');
@@ -5353,6 +5360,27 @@ async function brancherNuage(){try{const db=await window.claude?.use?.('db'),use
   let occupe=false,encore=false,mn=0;const ecrire=async()=>{if(occupe){encore=true;return}occupe=true;try{await doc.set(JSON.parse(JSON.stringify(P_)))}catch(e){}occupe=false;if(encore){encore=false;ecrire()}};nuage=()=>{clearTimeout(mn);mn=setTimeout(ecrire,1200)};if(!d||(P_.date||0)>(d.date||0))nuage()}catch(e){}}
 addEventListener('resize',()=>{dimensionner();joyRepos()});
 demarrer().then(()=>{brancherNuage();brancherCoop()});
+</script>
+<script>
+/* ===== Au clavier =====
+   Sur ordinateur, les touches remplacent le joystick et les boutons tactiles. Un doigt sur l'écran les fait revenir. */
+const NOM_TOUCHE={KeyW:'Z',KeyA:'Q',KeyS:'S',KeyD:'D',KeyJ:'J',KeyK:'K',KeyL:'L',KeyE:'E'},TOUCHE_DE={atk:'KeyJ',rou:'Space',par:'KeyK',art:'KeyL',pot:'KeyE'};let auClavier=false;
+if(!/^fr/i.test(navigator.language||'fr'))Object.assign(NOM_TOUCHE,{KeyW:'W',KeyA:'A'});
+const lettre=c=>c==='Space'?'Espace':NOM_TOUCHE[c]||c;
+/* les vraies lettres du clavier branché, quand le navigateur les donne */
+function ecrireTouches(){for(const k of document.querySelectorAll('kbd[data-c]'))k.textContent=lettre(k.dataset.c);const d=['KeyW','KeyA','KeyS','KeyD'].map(lettre).join('');$('clavier').textContent=`Se déplacer : ${d} ou les flèches. Pause, ou fermer un menu : Échap.`}
+navigator.keyboard?.getLayoutMap?.().then(m=>{for(const c in NOM_TOUCHE){const v=m.get(c);if(v&&v.length===1)NOM_TOUCHE[c]=v.toUpperCase()}ecrireTouches()}).catch(()=>{});
+function modeClavier(v){if(auClavier===v)return;auClavier=v;stage.classList.toggle('clavier',v);$('clavier').hidden=!v}
+for(const b of document.querySelectorAll('.act')){const k=document.createElement('kbd');k.dataset.c=TOUCHE_DE[b.dataset.a];b.append(k)}
+ecrireTouches();modeClavier(matchMedia('(pointer:fine)').matches&&!matchMedia('(pointer:coarse)').matches);$('clavier').hidden=!auClavier;
+/* la touche s'enfonce à l'écran en même temps que sous le doigt */
+const capDe=c=>TOU[c]?document.querySelector(`.act[data-a=${TOU[c]}]`):DIR[c]?$('touches').querySelector(`[data-d="${DIR[c]}"]`):null;
+addEventListener('keydown',e=>{if(!TOU[e.code]&&!DIR[e.code])return;modeClavier(true);if(mode==='jeu')capDe(e.code)?.classList.add('on')});
+addEventListener('keyup',e=>capDe(e.code)?.classList.remove('on'));
+addEventListener('blur',()=>{for(const k of document.querySelectorAll('#touches .on,.act.on'))k.classList.remove('on');if(!G)return;const I=G.chasseurs[0].in;for(const k in cla)delete cla[k];I.mx=I.my=0;I.atk=I.par=false});
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch')modeClavier(false)},true);
+/* les conseils parlent de ce que le joueur a sous la main */
+const motsDe=t=>!auClavier||!t?t:t.replace('Pousse le pouce gauche :',`Appuie sur ${['KeyW','KeyA','KeyS','KeyD'].map(lettre).join(', ')} ou les flèches\u00a0:`).replace('ou touche ','ou clique sur ').replace(/\bTouche /g,'Clique sur ').replace('Frapper : un appui bref',`Frapper (${lettre('KeyJ')}) : un appui bref`).replace('Maintiens Frapper',`Maintiens Frapper (${lettre('KeyJ')})`).replace('appuie sur Frapper',`appuie sur Frapper (${lettre('KeyJ')})`);
 </script>
 </body>
 </html>
