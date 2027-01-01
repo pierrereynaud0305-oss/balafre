@@ -3832,7 +3832,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 /* ===== Jouer ensemble sans compte =====
    Chaque village a un code. Ceux qui ont le même code se retrouvent : d'abord par un relais public de messages (MQTT),
    puis, dès que c'est possible, d'un téléphone à l'autre (WebRTC). Tout ce qui passe par le relais est chiffré avec le code. */
-const RELAIS=window.RELAIS_TEST||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],ETOILES=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],LETTRES='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const RELAIS=window.RELAIS_TEST||['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],ETOILES=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],LETTRES='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const codeNeuf=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>LETTRES[v%LETTRES.length]).join(''),codeSur=t=>{const c=String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return c.length===8&&[...c].every(x=>LETTRES.includes(x))?c:''};
 const txt=new TextEncoder(),lit=new TextDecoder();
 /* le strict nécessaire de MQTT 3.1.1 : se connecter, s'abonner, envoyer, recevoir */

@@ -2,7 +2,7 @@
 /* ===== Jouer ensemble sans compte =====
    Chaque village a un code. Ceux qui ont le même code se retrouvent : d'abord par un relais public de messages (MQTT),
    puis, dès que c'est possible, d'un téléphone à l'autre (WebRTC). Tout ce qui passe par le relais est chiffré avec le code. */
-const RELAIS=window.RELAIS_TEST||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],ETOILES=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],LETTRES='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const RELAIS=window.RELAIS_TEST||['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],ETOILES=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],LETTRES='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const codeNeuf=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>LETTRES[v%LETTRES.length]).join(''),codeSur=t=>{const c=String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return c.length===8&&[...c].every(x=>LETTRES.includes(x))?c:''};
 const txt=new TextEncoder(),lit=new TextDecoder();
 /* le strict nécessaire de MQTT 3.1.1 : se connecter, s'abonner, envoyer, recevoir */
@@ -41,8 +41,7 @@ async function salleDirecte(code){const moi=Array.from(crypto.getRandomValues(ne
     if(battement){derB=n;parRelais(o,1)}const J=JSON.stringify(o);let loin=false;for(const p of P.values())if(p.direct&&p.canal?.readyState==='open'){if(p.canal.bufferedAmount<30000)try{p.canal.send(J)}catch(e){p.direct=false}}else if(p.pres)loin=true;if(loin&&!battement)parRelais(o)},45);
   return{code,moi,peers:()=>snap,presence:q=>{const r={...etat};for(const k in q)if(q[k]===null)delete r[k];else r[k]=q[k];etat=r;sale=true;photo();return Promise.resolve()},onPeers:()=>()=>{},connected:()=>R.some(r=>r.pret())||[...P.values()].some(p=>p.direct),direct:k=>!!P.get(k)?.direct,relais:()=>R.map(r=>r.pret()),leave:async()=>{fini=true;clearInterval(coeur);const b=await sceller({p:moi,k:'x'});R.forEach(r=>{r.envoyer(b);setTimeout(r.fermer,200)});for(const p of P.values())fermerLien(p)}}}
 
-
 (async()=>{const s=await salleDirecte('TESTBALA'),t0=Date.now();let r1=0,vu={};s.presence({v:1,t:0});let n=0;setInterval(()=>{s.presence({v:1,t:++n,h:Date.now()});const R=s.relais(),L=s.peers().filter(p=>!p.sameTab),el=document.getElementById('l');if(R.some(Boolean)&&!r1)r1=Date.now()-t0;const li=x=>{const e=document.createElement('li');e.textContent=x;return e};
 for(const p of L){const q=vu[p.peer]||(vu[p.peer]={n:0,t:Date.now(),d:0});if(q.t2!==p.presence.t){q.t2=p.presence.t;q.n++;q.d=Date.now()-p.presence.h}}
-el.replaceChildren(...R.map((o,i)=>li('Relais '+(i+1)+' : '+(o?'connecté':'pas de réponse'))),li('Première connexion : '+(r1?r1+' ms':'en attente')),li('Autres appareils : '+L.length),...L.map(p=>li('Appareil '+p.peer.slice(0,4)+' : '+(s.direct(p.peer)?'lien direct':'par le relais')+', '+vu[p.peer].n+' messages reçus, retard '+vu[p.peer].d+' ms')))},200)})();
+el.replaceChildren(...R.map((o,i)=>li(RELAIS[i].split('/')[2]+' : '+(o?'connecté':'pas de réponse'))),li('Première connexion : '+(r1?r1+' ms':'en attente')),li('Autres appareils : '+L.length),...L.map(p=>li('Appareil '+p.peer.slice(0,4)+' : '+(s.direct(p.peer)?'lien direct':'par le relais')+', '+vu[p.peer].n+' messages reçus, retard '+vu[p.peer].d+' ms')))},200)})();
 </script></body></html>
