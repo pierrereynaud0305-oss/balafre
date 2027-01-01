@@ -191,7 +191,7 @@ button:focus-visible{outline:3px solid var(--eau);outline-offset:2px}
     <button class="petit" id="oVib" aria-pressed="true">Vibration</button>
     <button class="petit" id="oFla" aria-pressed="true">Flashs d'impact</button><button class="petit" id="oLum" aria-pressed="true">Lumières</button>
   </div>
-  <div class="rang"><button class="gros" id="reprendre">Reprendre</button><button class="petit" id="aide2">Commandes</button><button class="petit" id="abandon">Rentrer au village</button></div>
+  <div class="rang"><button class="gros" id="reprendre">Reprendre</button><button class="petit" id="aide2">Commandes</button><button class="petit" id="abandon">Rentrer au village</button><button class="petit" id="oNeuf" hidden>Repartir de zéro</button><button class="petit" id="oAvant" hidden>Reprendre l’ancienne partie</button></div>
 </div></div>
 
 <style>
@@ -3892,6 +3892,12 @@ function pageVillage(P){const moi=CO.code===stock('chezMoi'),L=[...CO.J.values()
   if(!moi){const b=elt('<button class="petit" style="justify-self:start">Revenir dans mon village</button>');b.onclick=()=>{son('clic');entrerSalle(stock('chezMoi'))};F.append(b)}
   const o=elt(`<button class="petit" style="justify-self:start" aria-pressed="${!!OPT.ligne}">Jouer en ligne</button>`);o.onclick=()=>{OPT.ligne=!OPT.ligne;stock('o.ligne',OPT.ligne);son('clic');coopEnvoi(performance.now(),1);dessinerPage()};const t=elt('<button class="petit" style="justify-self:start">Copier le lien de ma partie</button>');t.onclick=async()=>{const u=await lienPartie();try{await navigator.clipboard.writeText(u);dit(t,'Lien copié')}catch(e){prompt('Copie ce lien :',u)}};
   F.append(o,elt('<h3>Chasser ensemble</h3>'),...REGLES_COOP(),elt('<h3>Changer d’appareil</h3>'),elt('<p>Ta partie reste sur cet appareil. Ouvre ce lien sur un autre pour la continuer là-bas. Garde-le pour toi.</p>'),t);P.append(F)}
+
+/* --- Repartir de zéro : l'ancienne partie est mise de côté, jamais effacée --- */
+function echangerPartie(neuve){const la=P_;P_=neuve;P_.date=Date.now();stock('partieAvant',PROIES.some(k=>la.chasses[k]?.n)?la:null);stock('partie',P_);expe=null;nouveaute=null;choix={quetes:null,forge:null,carnet:null};AC?.resume?.();auVillage()}
+let neufT=0;window.boutonsPartie=()=>{const vil=!!CO.code&&G.lieu==='village',a=stock('partieAvant'),n=$('oNeuf'),b=$('oAvant');clearTimeout(neufT);n.textContent='Repartir de zéro';n.dataset.sur='';n.hidden=!vil||!vaincus();b.hidden=!vil||!a;if(a)b.textContent=`Reprendre l’ancienne partie (${pluriel(PROIES.filter(k=>a.chasses?.[k]?.n).length,'monstre','monstres')})`};
+$('oNeuf').onclick=()=>{const n=$('oNeuf');if(!n.dataset.sur){n.dataset.sur=1;n.textContent='Sûr ? Touche encore pour recommencer';son('dur');neufT=setTimeout(()=>window.boutonsPartie(),5000);return}clearTimeout(neufT);son('rare',0);echangerPartie(NEUF())};
+$('oAvant').onclick=()=>{const a=stock('partieAvant');if(!a)return;son('clic');echangerPartie(reprendrePartie(a))};
 </script>
 <script>
 /* ===== Jouer à plusieurs =====
@@ -4296,11 +4302,11 @@ async function partir(cle,suite,F){const co=F?.co;if(co){F={...F};delete F.co}co
   if(!suite){P_.repas=null}P_.vus[cle]=1;if(v.vet&&!expe)P_.vus[cle]=1;garder();majMonstre(G.monstre,1/60);
   montrer('hud',1);majVillageHud();el.fil.replaceChildren();joyRepos();majInfo();{const c=E.cm*(v.taille||1);cadrer((c>=590?1.32:1)*(v.taille>1.2&&c<900?1.16:1))};camPose();musique('calme');fondu(false);el.annonce.classList.remove('on');lbl='';el.lAtk.textContent='Frapper';conseil('');mode='pret';
   const go=()=>{mode='jeu';montrer('tactile',1);debutLecon(cle);if(!lecDe)conseil(v.urg?`${E0.art} barre la route du rang ${v.urg+1}.`:connu&&!connueV(v)?'Quelque chose rôde dans les parages.':`${connu?E.art:E0.art} rôde dans les parages.`,5);if(v.urg){annonce('Quête urgente',1);son('variante',0)}};
-  if(!P_.lecons[cle]&&LECONS[cle].v&&!expe&&!co)montrerLecon(cle,go);else go()}
+  if(!P_.lecons[cle]&&LECONS[cle].v&&!expe)montrerLecon(cle,go);else go()}
 function partirExpe(){expe={n:0,butin:[],kos:0};partir(tirageExpe())}
 function tirageExpe(){const L=PROIES.filter(k=>P_.chasses[k]?.n||P_.tout),n=expe.n,c=L.filter(k=>k!==expe.der&&Math.abs(ESP[k].rang-(1+n*.6))<1.2);const T=c.length?c:L.filter(k=>k!==expe.der);return expe.der=(T.length?T:L)[Math.random()*(T.length?T:L).length|0]}
 const auTitre=()=>auVillage(true);
-function mettrePause(){if(mode!=='jeu'||G.fini)return;mode='pause';montrer('pause',1);montrer('tactile',0);$('pauseCoop').hidden=!avecMoi();Object.assign(G.chasseurs[0].in,{mx:0,my:0,atk:false,par:false});$('abandon').hidden=G.lieu==='village';if(!avecMoi())AC?.suspend?.()}
+function mettrePause(){if(mode!=='jeu'||G.fini)return;mode='pause';montrer('pause',1);montrer('tactile',0);$('pauseCoop').hidden=!avecMoi();Object.assign(G.chasseurs[0].in,{mx:0,my:0,atk:false,par:false});$('abandon').hidden=G.lieu==='village';window.boutonsPartie?.();if(!avecMoi())AC?.suspend?.()}
 function reprendre(){mode='jeu';montrer('pause',0);montrer('tactile',1);AC?.resume?.();for(const k in cla)delete cla[k];Object.assign(G.chasseurs[0].in,{mx:0,my:0,atk:false,par:false})}
 $('go').onclick=()=>{initSon();son('clic');entrerVillage();musique('village')};$('menu').onclick=mettrePause;$('reprendre').onclick=()=>{reprendre();son('clic')};$('abandon').onclick=()=>{AC?.resume?.();expe=null;auVillage()};
 $('voirAide').onclick=()=>montrer('aide',1);$('aide2').onclick=()=>montrer('aide',1);$('ferAide').onclick=()=>montrer('aide',0);
